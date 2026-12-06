@@ -4,9 +4,10 @@ import { isRecipeInputConsumed } from "@/lib/model/resources";
 import { getPoolProject } from "@/lib/solver/pool-mode";
 import { hasAnySolveNumbers } from "@/lib/solver/throughput";
 import type { NodeVerdict, RailPort } from "./node-verdict";
+import { describeDeathSpiralForNode } from "./death-spiral";
 import { formatPct, formatSlotRate } from "./flow-explainers";
 
-export type TooltipMode = "build" | "solve" | "pool";
+export type TooltipMode = "build" | "solve" | "batch" | "pool";
 export type TooltipTone = "neutral" | "good" | "warning";
 export interface TooltipAction {
   gesture: "left" | "right" | "drag" | "wheel" | "middle";
@@ -33,8 +34,8 @@ export interface RecipeTooltipView {
   actions?: readonly TooltipAction[];
 }
 
-export function tooltipMode(project: Pick<FactoryProject, "poolMode" | "solveMode">): TooltipMode {
-  return project.poolMode ? "pool" : project.solveMode ? "solve" : "build";
+export function tooltipMode(project: Pick<FactoryProject, "poolMode" | "batchMode" | "solveMode">): TooltipMode {
+  return project.poolMode ? "pool" : project.batchMode ? "batch" : project.solveMode ? "solve" : "build";
 }
 
 const BROWSE_ACTIONS: readonly TooltipAction[] = [
@@ -110,7 +111,18 @@ export function buildStatusTooltip(verdict: NodeVerdict, mode: TooltipMode): Rec
       ? `${verdict.clog.stoppedTakerName} has stopped.`
       : verdict.clog?.heldTakerName ? `${verdict.clog.heldTakerName} limits ${verdict.clog.displayName} output.`
       : `${verdict.clog?.displayName ?? "Output"} cannot be removed at full rate.` };
-    case "dead-loop": return { ...view, title: "Recycling deficit", reason: "The recycling loop cannot sustain its required inputs." };
+    case "dead-loop": {
+      if (verdict.spiral && verdict.spiralNodeId) {
+        const story = describeDeathSpiralForNode(verdict.spiral, verdict.spiralNodeId);
+        return {
+          ...view,
+          title: story.title,
+          reason: story.detail,
+          requirement: story.fix,
+        };
+      }
+      return { ...view, title: "Recycling deficit", reason: "The recycling loop cannot sustain its required inputs." };
+    }
     case "clog-lock": return { ...view, title: "Recycling output blocked", reason: "Surplus output prevents the recycling loop from running." };
     case "demand-set": return { ...view, title: verdict.pct <= 0.05 ? "No demand" : "Demand met", reason: "Production matches current demand." };
     case "paced": return { ...view, title: "Production balanced", reason: "Supply and demand determine the operating rate." };

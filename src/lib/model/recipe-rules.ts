@@ -462,6 +462,25 @@ function machineHandlerFamilyLabel(label: string): string {
   return MACHINE_HANDLER_FAMILY_ALIASES.get(normalizeMachineLabel(familyLabel)) ?? familyLabel;
 }
 
+/**
+ * Clean machine title for display: strips singleblock grade prefixes
+ * ("Basic Macerator" -> "Macerator") and tier suffixes since the tier chip
+ * already displays the operating voltage tier.
+ */
+export function formatMachineTitle(label: string, kind?: MachineHandler["kind"]): string {
+  const trimmed = label.trim();
+  if (!trimmed) {
+    return label;
+  }
+  if (getFusionMachine(trimmed)) {
+    return trimmed;
+  }
+  if (kind === "multiblock") {
+    return trimmed.replace(/^Basic\s+/i, "").trim() || trimmed;
+  }
+  return machineHandlerFamilyLabel(trimmed) || trimmed;
+}
+
 const MACHINE_HANDLER_FAMILY_ALIASES = new Map([
   ["alloy integrator", "Alloy Smelter"],
   ["amplifabricator", "Matter Amplifier"],

@@ -35,6 +35,7 @@ import { normalizeLoadedProject } from "@/lib/model/project-normalize";
 import { playBoardSound, quietBoardSoundsFor, suppressBoardSound } from "@/lib/board-sounds";
 import { GT_VOLTAGE_TIERS } from "@/lib/model/tiers";
 import {
+  setActiveBatchMode,
   setActiveRateUnit,
   setActivePowerDisplayUnit,
   type PowerDisplayUnit,
@@ -462,12 +463,13 @@ interface FactoryStore {
   setStorageRule: (storageId: string, mode: TargetMode, targetPerSecond: number) => void;
   setPoolTargetMode: (storageId: string, mode: NonNullable<FactoryStorage["poolTargetMode"]>) => void;
   /**
-   * The board's three modes on one switch: build (both flags off), solve
-   * (solveMode), pool (solveMode plus poolMode). One undo step.
+   * The board's four modes on one switch: build (all flags off), solve
+   * (solveMode), pool (solveMode plus poolMode), batch (solveMode plus
+   * batchMode). One undo step.
    */
-  setBoardMode: (mode: "build" | "solve" | "pool") => void;
+  setBoardMode: (mode: "build" | "solve" | "pool" | "batch") => void;
   /** Screenshot mode changes are transient when viewing someone else's setup. */
-  setScreenshotMode: (mode: "build" | "solve" | "pool") => void;
+  setScreenshotMode: (mode: "build" | "solve" | "pool" | "batch") => void;
   /** Plan mode counts machines and reports flows; solve mode takes the
    * product drawers' typed amounts and reports machine counts. */
   setSolveMode: (solveMode: boolean) => void;
@@ -1014,6 +1016,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
   loadViewedProject: (project) => {
     quietBoardSoundsFor(1500);
     const nextProject = normalizeLoadedProject(project);
+    setActiveBatchMode(nextProject.batchMode === true);
     write({
       isReadOnly: true,
       project: nextProject,
@@ -1114,6 +1117,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     // its writes must not be mistaken for a giant paste and swept audibly.
     quietBoardSoundsFor(1500);
     const nextProject = touchProject(normalizeLoadedProject(project));
+    setActiveBatchMode(nextProject.batchMode === true);
     set({
       project: nextProject,
       selectedNodeId: nextProject.nodes[0]?.id,
@@ -1128,6 +1132,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
   markHydratedProject: (project) => {
     quietBoardSoundsFor(1500);
     const nextProject = normalizeLoadedProject(project);
+    setActiveBatchMode(nextProject.batchMode === true);
     write({
       isReadOnly: false,
       project: nextProject,
@@ -2611,7 +2616,9 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         ...state.project,
         poolMode: poolMode ? true : undefined,
         solveMode: poolMode ? true : state.project.solveMode,
+        batchMode: poolMode ? undefined : state.project.batchMode,
       });
+      setActiveBatchMode(project.batchMode === true);
       return withProjectHistory(state, {
         project,
         lastResult: solveBooks(project),
@@ -2808,9 +2815,11 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       const project = touchProject({
         ...state.project,
         solveMode: solveMode ? true : undefined,
-        // Leaving solve mode leaves its deeper mode too.
+        // Leaving solve mode leaves its deeper modes too.
         poolMode: solveMode ? state.project.poolMode : undefined,
+        batchMode: solveMode ? state.project.batchMode : undefined,
       });
+      setActiveBatchMode(project.batchMode === true);
 
       return withProjectHistory(state, {
         project,
@@ -4637,23 +4646,29 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     setPresentation((state) => {
       const solveMode = mode !== "build" ? true : undefined;
       const poolMode = mode === "pool" ? true : undefined;
+      const batchMode = mode === "batch" ? true : undefined;
       if (Boolean(state.project.solveMode) === Boolean(solveMode) &&
-          Boolean(state.project.poolMode) === Boolean(poolMode)) return state;
-      const project = { ...state.project, solveMode, poolMode };
+          Boolean(state.project.poolMode) === Boolean(poolMode) &&
+          Boolean(state.project.batchMode) === Boolean(batchMode)) return state;
+      const project = { ...state.project, solveMode, poolMode, batchMode };
+      setActiveBatchMode(project.batchMode === true);
       return { project, lastResult: solveBooks(project) };
     });
   },
   setBoardMode: (mode) => {
     set((state) => {
-      const solveMode = mode === "solve" || mode === "pool" ? true : undefined;
+      const solveMode = mode === "solve" || mode === "pool" || mode === "batch" ? true : undefined;
       const poolMode = mode === "pool" ? true : undefined;
+      const batchMode = mode === "batch" ? true : undefined;
       if (
         (state.project.solveMode === true) === (solveMode === true) &&
-        (state.project.poolMode === true) === (poolMode === true)
+        (state.project.poolMode === true) === (poolMode === true) &&
+        (state.project.batchMode === true) === (batchMode === true)
       ) {
         return state;
       }
-      const project = touchProject({ ...state.project, solveMode, poolMode });
+      const project = touchProject({ ...state.project, solveMode, poolMode, batchMode });
+      setActiveBatchMode(project.batchMode === true);
       return withProjectHistory(state, {
         project,
         lastResult: solveBooks(project),
@@ -4695,6 +4710,7 @@ function withProjectHistory(
     return updates;
   }
 
+  setActiveBatchMode(updates.project.batchMode === true);
   return {
     ...updates,
     undoHistory: pushProjectHistory(state.undoHistory, state.project),
@@ -4710,6 +4726,7 @@ function restoreProjectState(
   state: FactoryStore,
   project: FactoryProject,
 ): Pick<FactoryStore, "project" | "selectedNodeId" | "selectedRecipeId" | "lastResult"> {
+  setActiveBatchMode(project.batchMode === true);
   const selectedNode = state.selectedNodeId
     ? project.nodes.find((node) => node.id === state.selectedNodeId)
     : undefined;
@@ -6492,4 +6509,5 @@ registerBooksSink((result) => {
 export function useRateDisplayUnits(): void {
   useFactoryStore((state) => state.rateUnit);
   useFactoryStore((state) => state.powerDisplayUnit);
+  useFactoryStore((state) => state.project.batchMode === true);
 }

@@ -1,5 +1,5 @@
 import type { FactoryProject, MachineTier, ThroughputResult } from "./types";
-import { getSelectedMachineHandler } from "./recipe-rules";
+import { formatMachineTitle, getSelectedMachineHandler } from "./recipe-rules";
 import { applyRecipeInputOverrides } from "./recipe-input-overrides";
 import { isCustomRateRecipe } from "./custom-rate";
 import { listNodeSections } from "./shared-machine";
@@ -59,7 +59,7 @@ export function buildMachineList(
   result: ThroughputResult,
 ): MachineListEntry[] {
   const recipes = new Map(project.recipes.map((recipe) => [recipe.id, recipe]));
-  const solving = project.solveMode === true || project.poolMode === true;
+  const solving = (project.solveMode === true || project.poolMode === true) && project.batchMode !== true;
   const entries: MachineListEntry[] = [];
   for (const node of project.nodes) {
     const recipe = recipes.get(node.recipeId);
@@ -159,7 +159,7 @@ export function buildMachineList(
     const tier = report?.tier ?? cropTier ?? powerTier;
     entries.push({
       nodeId: node.id,
-      label: handler.label,
+      label: recipe.power ? handler.label : formatMachineTitle(handler.label, handler.kind),
       handlerId: handler.id,
       powerSourceId: recipe.power?.sourceId,
       count,

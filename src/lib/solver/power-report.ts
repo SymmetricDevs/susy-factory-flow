@@ -132,8 +132,8 @@ export function getNodePowerReport(recipe: Recipe, node: PowerReportNode): NodeP
   const stats = getOverclockedRecipeStats(recipe, node);
   const runtimeVariant = selectRuntimeCalculationVariant(effectiveRecipe, node);
   const parallels = runtimeVariant?.parallel ?? getMachineParallelMultiplier(effectiveRecipe, node);
-  const drawEuT = Math.abs(stats.eut) * parallels;
   const behaviour = getMachineBehaviour(effectiveRecipe.machineType);
+  const drawEuT = Math.abs(stats.eut) * (behaviour?.pureParallel ? 1 : parallels);
   const voltageLimit = behaviour?.inputVoltageTierLimit?.(node.machineConfigTiers ?? {});
   const casingGateReason = voltageLimit !== undefined && getVoltageTierIndex(getVoltageTierForEuT(rawEuT)) > voltageLimit
     ? "Machine casing voltage is too low for this recipe. Select a higher machine casing; UHV casings remove the limit."

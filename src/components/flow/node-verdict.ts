@@ -193,6 +193,10 @@ export interface NodeVerdict {
   };
   /** Dead-loop: the ring this card is trapped in, and who else is in it. */
   spiral?: DeathSpiral;
+  /** Dead-loop only: whose card this verdict sits on, to separate culprit vs victim. */
+  spiralNodeId?: string;
+  /** True when this machine is a direct cause of the dead loop's shortfall. */
+  isSpiralCulprit?: boolean;
   /** Clog-lock: the jam this card is frozen in, and the surpluses to home. */
   clogLock?: ClogLock;
   /** Clog-lock only: whose card this verdict sits on, so the hover can tell
@@ -917,7 +921,13 @@ export function deriveNodeVerdict(
   // at the next and never name the thing they are all standing in.
   const spiral = findDeathSpirals(project, result).byNode.get(nodeId);
   if (spiral) {
-    return { kind: "dead-loop", pct, spiral };
+    return {
+      kind: "dead-loop",
+      pct,
+      spiral,
+      spiralNodeId: nodeId,
+      isSpiralCulprit: spiral.culpritNodeIds.includes(nodeId),
+    };
   }
 
   // Its mirror image: frozen not because the loop starves but because its
@@ -1916,9 +1926,22 @@ export function buildRailPorts(
       const wantedByLines = machineAsk + storageGet;
 
       const explicitShortfall = isInput ? (options?.inputShortfalls?.get(key as ResourceKey) ?? 0) : 0;
+      const spiralCulprit =
+        isInput &&
+        verdict.kind === "dead-loop" &&
+        verdict.isSpiralCulprit &&
+        verdict.spiralNodeId !== undefined
+          ? verdict.spiral?.culprits.find(
+              (entry) =>
+                entry.nodeId === verdict.spiralNodeId &&
+                entry.resourceKey === key &&
+                entry.cause !== "external-tap",
+            )
+          : undefined;
       const isBinding =
-        isSupplyShort(verdict.kind) &&
-        (verdict.binding?.resourceKey === key || verdict.binding?.tiedKeys?.includes(key) === true);
+        (isSupplyShort(verdict.kind) &&
+          (verdict.binding?.resourceKey === key || verdict.binding?.tiedKeys?.includes(key) === true)) ||
+        spiralCulprit !== undefined;
       const isShort = isInput && explicitShortfall > RATE_EPSILON;
       const askRate = nameplate * Math.min(demand, 1);
 
@@ -1943,7 +1966,14 @@ export function buildRailPorts(
           badge = { kind: "short", perSecond: nameplate };
         } else if (isShort || isBinding) {
           tone = "bind";
-          badge = { kind: "short", perSecond: explicitShortfall || verdict.binding?.shortfallPerSecond || 0 };
+          badge = {
+            kind: "short",
+            perSecond:
+              explicitShortfall ||
+              verdict.binding?.shortfallPerSecond ||
+              spiralCulprit?.deficitPerSecond ||
+              0,
+          };
         } else if (verdict.kind === "demand-set") {
           tone = "calm";
         }

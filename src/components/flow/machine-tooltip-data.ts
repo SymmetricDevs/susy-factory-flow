@@ -1,6 +1,7 @@
 import type { FactoryNode, MachineHandler, NodeThroughputResult, Recipe } from "@/lib/model/types";
 import { applyMachineHandlerToRecipe, getRecipeMachineConfigTierControls, type MachineConfigTierControl } from "@/lib/model/recipe-rules";
 import { formatCompact } from "@/lib/model";
+import { formatBatchDuration, formatBatchEu } from "@/lib/model/rate-unit";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
 import { getNodePowerReport, getNodeSteamReport, hasPowerReport, describePowerStall } from "@/lib/solver/power-report";
 import { getMachineParallelMultiplier } from "@/lib/solver/machine-effects";
@@ -17,14 +18,32 @@ export function buildMachineTooltip(recipe: Recipe, handler: MachineHandler, nod
   const steam = getNodeSteamReport(recipe, selectedNode);
   const power = !steam && hasPowerReport(effective) ? getNodePowerReport(recipe, selectedNode) : undefined;
   const parallels = power?.parallels ?? getMachineParallelMultiplier(effective, selectedNode);
-  const count = mode === "build" ? node.machineCount : node.solvePin ?? result?.theoreticalMachinesRequired;
+  const count =
+    mode === "build" || mode === "batch"
+      ? node.machineCount
+      : node.solvePin ?? result?.theoreticalMachinesRequired;
   const rows = [
-    { label: mode === "build" ? "Installed machines" : node.solvePin ? "Pinned machines" : "Required machines", value: count === undefined ? "Unavailable" : number(count) },
+    {
+      label:
+        mode === "build" || mode === "batch"
+          ? "Installed machines"
+          : node.solvePin
+            ? "Pinned machines"
+            : "Required machines",
+      value: count === undefined ? "Unavailable" : number(count),
+    },
     ...(power ? [{ label: "Configured tier", value: stats.tier }] : []),
     { label: "Time per operation", value: stats.durationTicks > 0 ? `${number(stats.durationTicks / 20)} s` : "Instant" },
     ...(steam ? [{ label: "Steam per machine", value: `${formatCompact(steam.drawSteamPerTick * 20)} L/s` }]
       : power ? [{ label: "Draw per machine", value: `${formatCompact(power.drawEuT)} EU/t` }] : []),
     ...(parallels > 1 ? [{ label: "Parallel operations", value: number(parallels) }] : []),
+    ...(mode === "batch" && result?.batchDurationSeconds !== undefined
+      ? [
+          { label: "Batch crafts", value: number(result.batchCrafts ?? 0) },
+          { label: "Batch time", value: formatBatchDuration(result.batchDurationSeconds) },
+          { label: "Batch energy", value: formatBatchEu(result.batchTotalEu ?? 0) },
+        ]
+      : []),
   ];
   return {
     title: title ?? handler.label, subtitle: isMultiblockRecipe(effective) ? "Multiblock" : "Machine", mode, rows,

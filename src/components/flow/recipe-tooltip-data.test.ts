@@ -121,4 +121,42 @@ describe("machine tooltip counts and effective statistics", () => {
     expect(view.rows.find(r => r.label === "Draw per machine")?.value).toContain(String(power.drawEuT));
     expect(JSON.stringify(view)).not.toMatch(/Exact|Estimated|9999/);
   });
+
+  it("distinguishes dead-loop culprit tooltips from victim tooltips", () => {
+    const spiral = {
+      id: "m1",
+      nodeIds: ["m1", "m2"],
+      machineIds: ["m1", "m2"],
+      culprits: [
+        {
+          nodeId: "m1",
+          machineName: "Electrolyzer",
+          resourceKey: "fluid:acid",
+          resourceName: "Sulfuric Acid",
+          producedPerSecond: 800,
+          consumedPerSecond: 1000,
+          deficitPerSecond: 200,
+          cause: "needs-priming" as const,
+        },
+      ],
+      culpritNodeIds: ["m1"],
+      edgeIds: ["e1", "e2"],
+      resourceNames: ["Sulfuric Acid"],
+      hasExternalSource: false,
+      externalSourceDry: false,
+      deadFeeders: [],
+    };
+    const culpritView = buildStatusTooltip(
+      { kind: "dead-loop", pct: 0, spiral, spiralNodeId: "m1", isSpiralCulprit: true },
+      "build",
+    );
+    const victimView = buildStatusTooltip(
+      { kind: "dead-loop", pct: 0, spiral, spiralNodeId: "m2", isSpiralCulprit: false },
+      "build",
+    );
+    expect(culpritView.title).toBe("Dead loop cause");
+    expect(culpritView.reason).toContain("Sulfuric Acid");
+    expect(victimView.title).toBe("Stopped by dead loop");
+    expect(victimView.reason).toContain("Electrolyzer");
+  });
 });

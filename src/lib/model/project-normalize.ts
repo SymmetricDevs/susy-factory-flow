@@ -456,11 +456,17 @@ function snapProjectToGrid(project: FactoryProject): FactoryProject {
 }
 
 /**
- * Pool mode implies solve mode: a plan that says pool without solve (hand-
- * edited or legacy) opens with solve mode on, as the store keeps them.
+ * Pool and batch modes both use the solve-mode LP: a plan carrying either flag
+ * opens with solve mode on, with pool taking precedence over batch if both set.
  */
 function requireSolveForPool(project: FactoryProject): FactoryProject {
-  if (project.poolMode && !project.solveMode) {
+  if (project.poolMode) {
+    if (!project.solveMode || project.batchMode) {
+      return { ...project, solveMode: true, batchMode: undefined };
+    }
+    return project;
+  }
+  if (project.batchMode && !project.solveMode) {
     return { ...project, solveMode: true };
   }
   return project;

@@ -66,6 +66,7 @@ import {
 } from "@/lib/solver/machine-effects";
 import {
   formatCompact,
+  formatMachineTitle,
   formatPowerValue,
   formatCompactStable,
   formatRate,
@@ -139,6 +140,7 @@ import {
   type CustomRateMode,
 } from "@/lib/model/custom-rate";
 import {
+  formatBatchDuration,
   powerDisplayFromEuT,
   powerDisplaySuffix,
   rateSuffixForKind,
@@ -652,6 +654,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
   // Solve mode: the card answers "how many machines" instead of "how hard is
   // this build running", so the usage cell and the count stepper both yield.
   const solveMode = useFactoryStore((state) => state.project.solveMode === true);
+  const batchMode = useFactoryStore((state) => state.project.batchMode === true);
   const rails = buildRailPorts(
     liveProject,
     lastResult,
@@ -1156,13 +1159,12 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
   const previewMachineIcon =
     machineIconAtTier(machineIconEntries.get(previewHandler.id), pictureTier) ??
     recipeMapMachineIcon;
-  // The machine's real name: the tier variant's own item name ("Advanced
-  // Centrifuge II", not the family word "Centrifuge"), or the map's machine
-  // for a one-family map. Generators, crops and custom rate cards name
-  // themselves.
+  // Show only the clean machine name ("Macerator", not "Basic Macerator");
+  // the voltage tier is already displayed on the card's tier chip. Generators,
+  // crops and custom rate cards name themselves.
   const machineDisplayName =
-    !powerInfo && !isCustomRateNode && previewMachineIcon?.displayName
-      ? previewMachineIcon.displayName
+    !powerInfo && !isCustomRateNode
+      ? formatMachineTitle(previewHandler.label || previewMachineIcon?.displayName || recipe.machineType, previewHandler.kind)
       : previewHandler.label;
   const titleRef = useFitTitle(machineDisplayName);
   const hasPowerPicture = Boolean(
@@ -1405,12 +1407,18 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             : undefined),
         }}
       >
-      {/* The dead-loop ring is a child ELEMENT rather than the window's
-          ::after: a child has the window's box by construction, with no
-          selector to get wrong. It draws only its glow, takes no pointer
-          events and carries no text. */}
+      {/* The dead-loop ring distinguishes culprit machines (bright pulsing
+          ring) from victim ring members (subdued ring) so the player sees at
+          a glance which machine causes the shortfall. */}
       {verdict.kind === "dead-loop" ? (
-        <div aria-hidden className="dead-loop-ring" />
+        <div
+          aria-hidden
+          className={
+            verdict.isSpiralCulprit
+              ? "dead-loop-ring dead-loop-ring--culprit"
+              : "dead-loop-ring dead-loop-ring--member"
+          }
+        />
       ) : null}
       {/* The clog lock's ring, in the clog family's blue, only on the VENT
           sites (the cards whose surplus needs a drawer). Every member keeps
@@ -2069,15 +2077,15 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                      part of the build), centred together. */
                   <div className="flex min-w-0 items-stretch justify-center gap-1.5">
                     <span className="truncate border border-[var(--mc-47)] bg-[var(--mc-71)] px-3 py-0.5 text-[20px] font-bold leading-6 tabular-nums text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
-                      {solveMode
+                      {solveMode && !batchMode
                         ? formatSolvedMachines(result?.theoreticalMachinesRequired ?? 0)
                         : projectNode.machineCount}
                       ×{" "}
                       {isCropProductionNode
-                        ? projectNode.machineCount === 1 && !solveMode
+                        ? projectNode.machineCount === 1 && !(solveMode && !batchMode)
                           ? "Seed"
                           : "Seeds"
-                        : projectNode.machineCount === 1 && !solveMode
+                        : projectNode.machineCount === 1 && !(solveMode && !batchMode)
                           ? "Machine"
                           : "Machines"}
                     </span>
@@ -2109,6 +2117,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                               ...(machineParallelMultiplier > 1 && !parallelChipLifts
                                 ? ["auto"]
                                 : []),
+                              ...(batchMode ? ["auto"] : []),
                               // The machine count: 84px at least, since a
                               // four-digit count is the one figure that gets wide.
                               "minmax(84px,auto)",
@@ -2191,7 +2200,13 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                               value={`×${formatMachineParallelMultiplier(machineParallelMultiplier)}`}
                             />
                           ) : null}
-                          {solveMode ? (
+                          {batchMode ? (
+                            <Stat
+                              label="Batch"
+                              value={formatBatchDuration(result?.batchDurationSeconds ?? 0)}
+                            />
+                          ) : null}
+                          {solveMode && !batchMode ? (
                             <SolvedMachinesStat
                               label={isCropProductionNode ? "Seeds" : "Machines"}
                               // A shared machine's count is the sum of its
@@ -2584,9 +2599,18 @@ function verdictWord(
     case "bottleneck":
       return { word: "bottleneck", tone: "bottleneck" };
     // Red, like a bottleneck, and for the same reason: this is a place the
-    // chain of blame STOPS. Any machine in the ring is a valid place to act.
+    // chain of blame STOPS. Mark the culprit card explicitly when a subset of
+    // the ring causes the shortfall.
     case "dead-loop":
-      return { word: "dead loop", tone: "bottleneck" };
+      return {
+        word:
+          verdict.isSpiralCulprit &&
+          (verdict.spiral?.machineIds.length ?? 0) > 1 &&
+          (verdict.spiral?.culpritNodeIds.length ?? 0) < (verdict.spiral?.machineIds.length ?? 0)
+            ? "loop cause"
+            : "dead loop",
+        tone: "bottleneck",
+      };
     // Blue, the clog family's colour: nothing is broken or starving, the
     // line is FULL. Its own word, because the fix is a drawer, not a feeder.
     case "clog-lock":

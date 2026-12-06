@@ -8,7 +8,7 @@ import type { FactoryNode, MachineHandler, Recipe } from "@/lib/model/types";
 import { getNodeSteamReport } from "@/lib/solver/power-report";
 import { getFusionMachine, getFusionStats } from "@/lib/machines/fusion";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
-import { applyMachineHandlerToRecipe, formatRate, isSteamMachineHandler } from "@/lib/model";
+import { applyMachineHandlerToRecipe, formatMachineTitle, formatRate, isSteamMachineHandler } from "@/lib/model";
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
 import type { MachineHandlerIcon } from "./machine-icons";
 import type { RecipeTwin } from "@/lib/datasets/recipe-twins";
@@ -373,7 +373,7 @@ export function MachineMenu({
                 />
               ) : null}
             </span>
-            <span title={handler.label} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{handler.label}</span>
+            <span title={formatMachineTitle(handler.label, handler.kind)} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{formatMachineTitle(handler.label, handler.kind)}</span>
             {figures ? <DurationFigure seconds={stats.seconds} /> : <span />}
             {figures ? <Figure value={power.value} unit={power.unit} dim={power.unit === ""} /> : <span />}
           </button>
@@ -420,7 +420,7 @@ export function MachineMenu({
                     ) : null}
                   </span>
                   <span className="min-w-0 truncate" style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined}>
-                    {twin.handler.label}
+                    {formatMachineTitle(twin.handler.label, twin.handler.kind)}
                     {showMap ? (
                       <span className="ml-2 text-[13px] text-[var(--mc-ink-muted)]">{twin.recipe.recipeMap}</span>
                     ) : null}

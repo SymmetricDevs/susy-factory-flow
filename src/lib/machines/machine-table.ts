@@ -151,6 +151,12 @@ export interface MachineBehaviour {
    */
   kind?: "single";
   /**
+   * SuSy `SuSyParallelLogic.pureParallelRecipe`: runs up to `parallels` ops in
+   * one cycle without multiplying EU/t or recipe duration, and without
+   * capping structural parallels by available EU headroom.
+   */
+  pureParallel?: boolean;
+  /**
    * Amps the machine works with, giving it `tier voltage x amperage` EU/t to
    * count overclocks against. The arc furnaces are registered at 3A alongside
    * their 300% power usage, which is how a 90 EU/t draw still runs on an LV
@@ -466,6 +472,12 @@ const LATEX_SINGULARITY_CONTROL = choiceControl(LATEX_SINGULARITY, "Controller S
   "Empty",
   "Elastic Singularity",
 ]);
+const PARALLEL_HATCH = "parallelHatch";
+const PARALLEL_HATCH_CONTROL: MachineConfigControl = countControl(
+  PARALLEL_HATCH,
+  "Parallel Control Hatch",
+  [1, 4, 16, 64, 256],
+);
 /**
  * The fourteen heating coils and the heat each one gives the machine, for
  * machines whose coil the dataset does not offer as a knob. Keys match the
@@ -1342,6 +1354,200 @@ const MACHINES: Record<string, MachineBehaviour> = {
     recipeTierFromBase: true,
     hidesControls: ["machineParallel", "voltageParallel"],
     note: "Distillery mode assumes 12 layers: 8 parallels per voltage tier. Tower mode has 12 parallels. Power comes from ordinary energy hatches; multi-amp and laser hatches are not supported.",
+  },
+
+  // -- Supersymmetry (SuSy-Core) verified multiblocks -----------------------
+  // Perfect overclockers (MultiblockRecipeLogic(..., true) / FluidRender(..., true))
+  "Coking Tower": { overclock: OVERCLOCK.perfect() },
+  "Electrolytic Cell": { overclock: OVERCLOCK.perfect() },
+  "Fluidized Bed Reactor": { overclock: OVERCLOCK.perfect() },
+  "Multi Stage Flash Distiller": {
+    overclock: OVERCLOCK.perfect(),
+    aliases: ["Multi-Stage Flash Distiller"],
+  },
+  Blender: { overclock: OVERCLOCK.perfect() },
+  Clarifier: { overclock: OVERCLOCK.perfect() },
+  "Froth Flotation Tank": { overclock: OVERCLOCK.perfect() },
+  "Scrap Recycler": { overclock: OVERCLOCK.perfect() },
+  "Mining Drill": { overclock: OVERCLOCK.perfect() },
+  "Large Fluid Pump": { overclock: OVERCLOCK.perfect(), parallels: 256 },
+
+  // Pure parallels (SuSyParallelLogic.pureParallelRecipe: 1x EU/t regardless of parallel count)
+  "Arc Furnace Complex": { overclock: OVERCLOCK.normal(), parallels: 256, pureParallel: true },
+  "Metallurgical Converter": { overclock: OVERCLOCK.normal(), parallels: 64, pureParallel: true },
+  "Injection Molder": { overclock: OVERCLOCK.normal(), parallels: 16, pureParallel: true },
+
+  // Standard SuSy parallel multiblocks
+  "Attrition Scrubber": { overclock: OVERCLOCK.normal(), parallels: 32 },
+  "Ball Mill": { overclock: OVERCLOCK.normal(), parallels: 32 },
+  "Eccentric Roll Crusher": { overclock: OVERCLOCK.normal(), parallels: 32 },
+  "Industrial Sifter": { overclock: OVERCLOCK.normal(), parallels: 16 },
+  "Mixer Settler": {
+    overclock: OVERCLOCK.normal(),
+    parallels: 16,
+    aliases: ["Mixer Settler V2"],
+  },
+
+  // SuSy & GTCEu steam multiblocks (SteamMultiWorkable: 8 parallels, no OC, 1.5x duration)
+  "Large Steam Hammer": { overclock: OVERCLOCK.none(), parallels: 8, speed: 1 / 1.5 },
+  "Log Washer": { overclock: OVERCLOCK.none(), parallels: 8, speed: 1 / 1.5 },
+  "Steam Oven": { overclock: OVERCLOCK.none(), parallels: 8, speed: 1 / 1.5 },
+
+  // SuSy no-energy and primitive multiblocks (no overclocking)
+  Condenser: { overclock: OVERCLOCK.none() },
+  "Heat Exchanger": { overclock: OVERCLOCK.none() },
+  "Reverberatory Furnace": { overclock: OVERCLOCK.none() },
+  "Primitive Smelter": { overclock: OVERCLOCK.none() },
+  "Coagulation Tank": { overclock: OVERCLOCK.none() },
+  "Cupola Furnace": { overclock: OVERCLOCK.none() },
+  "Heat Radiator": { overclock: OVERCLOCK.none() },
+
+  // SuSy standard electric multiblocks (normal 2x/4x OC, 1 parallel)
+  "Advanced Arc Furnace": { overclock: OVERCLOCK.normal() },
+  "Catalytic Reformer": { overclock: OVERCLOCK.normal() },
+  "Polymerization Tank": { overclock: OVERCLOCK.normal() },
+  "Pressure Swing Adsorber": { overclock: OVERCLOCK.normal() },
+  "Reaction Furnace": { overclock: OVERCLOCK.normal() },
+  "Fermentation Vat": { overclock: OVERCLOCK.normal() },
+  "Ore Sorter": { overclock: OVERCLOCK.normal() },
+  "Gravity Separator": { overclock: OVERCLOCK.normal() },
+  Quencher: { overclock: OVERCLOCK.normal() },
+  "Magnetic Refrigerator": { overclock: OVERCLOCK.normal() },
+  "Rotary Kiln": { overclock: OVERCLOCK.normal(), aliases: ["Rotary Kiln (Old)"] },
+  "Sintering Oven": { overclock: OVERCLOCK.normal() },
+  "Induction Furnace": { overclock: OVERCLOCK.normal() },
+  "Precise Milling Machine": { overclock: OVERCLOCK.normal() },
+  "Curtain Coater": { overclock: OVERCLOCK.normal() },
+  "Gas Atomizer": { overclock: OVERCLOCK.normal() },
+  "Large Weapons Factory": { overclock: OVERCLOCK.normal() },
+  "Layup Machine": { overclock: OVERCLOCK.normal() },
+  "Hot Isostatic Press": { overclock: OVERCLOCK.normal() },
+  "Natural Draft Cooling Tower": { overclock: OVERCLOCK.normal() },
+  "Vacuum Distillation Tower": { overclock: OVERCLOCK.normal() },
+  "High Temperature Distillation Tower": { overclock: OVERCLOCK.normal() },
+  "Sieve Distillation Tower": { overclock: OVERCLOCK.normal() },
+  "Low Pressure Cryogenic Distillation Plant": { overclock: OVERCLOCK.normal() },
+  "High Pressure Cryogenic Distillation Plant": { overclock: OVERCLOCK.normal() },
+  "Single Column Cryogenic Distillation Plant": { overclock: OVERCLOCK.normal() },
+
+  // GTCEu & GCYM multiblocks (Parallel Control Hatch: 1 / 4 / 16 / 64 / 256)
+  "Processing Array": { overclock: OVERCLOCK.normal(), parallels: 16 },
+  "Advanced Processing Array": { overclock: OVERCLOCK.normal(), parallels: 64 },
+  "Large Maceration Tower": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Arc Smelter": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Assembling Factory": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Autoclave Chamber": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Material Press": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Brewing Vat": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Centrifuge Unit": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Chemical Bath": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Extracting Machine": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Cutting Machine": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Fractionating Distillery": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Electrolysis Plant": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Electromagnet": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Extrusion Machine": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Solidification Array": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Mixing Vessel": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Packaging Machine": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Engraving Machine": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Sifting Funnel": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Wire Factory": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Large Circuit Assembler": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Bulk Blast Chiller": {
+    overclock: OVERCLOCK.normal(),
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
+  },
+  "Rotary Hearth Furnace": {
+    overclock: HEAT_OVERCLOCK,
+    heat: { voltageBonus: true },
+    parallels: (c) => c.value(PARALLEL_HATCH),
+    controls: [PARALLEL_HATCH_CONTROL],
   },
 };
 

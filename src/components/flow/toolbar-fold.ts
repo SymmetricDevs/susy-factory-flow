@@ -26,8 +26,8 @@ export function toolbarFoldFor(boardWidth: number, compact: boolean, textScale =
   const foldedPaintWidth = (40 * scale + 4) * BOARD_TOOL_SCALE;
   const margin = 12 * scale;
   const gap = 16 * scale;
-  const labelModesWidth = (296 + 8 * scale) * BOARD_TOOL_SCALE;
-  const iconModesWidth = (140 + 8 * scale) * BOARD_TOOL_SCALE;
+  const labelModesWidth = (392 + 8 * scale) * BOARD_TOOL_SCALE;
+  const iconModesWidth = (184 + 8 * scale) * BOARD_TOOL_SCALE;
   // The mode tray can shift within the gap: reserve each row's real budget,
   // rather than wasting a second copy of the wider left row to center it.
   const rowFits = (modesWidth: number, rightWidth: number) =>
@@ -74,7 +74,7 @@ export function useToolbarFold(
       // At the narrowest sizes, use the edge gutters before hiding or
       // squeezing the always-visible undo/redo and the two fold triggers.
       const scale = Number.isFinite(textScale) ? Math.max(1, textScale) : 1;
-      const modesWidth = ((next.modeIconsOnly ? 140 : 296) + 8 * scale) * BOARD_TOOL_SCALE;
+      const modesWidth = ((next.modeIconsOnly ? 184 : 392) + 8 * scale) * BOARD_TOOL_SCALE;
       const leftToolsWidth = (260 * scale + 92) * BOARD_TOOL_SCALE;
       const rightToolsWidth = (next.paint ? 40 * scale + 4 : 124 * scale + 8) * BOARD_TOOL_SCALE;
       const clearance = 28 * scale;

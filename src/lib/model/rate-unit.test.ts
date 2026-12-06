@@ -17,6 +17,9 @@ import {
   isPowerDisplayUnit,
   rateUnitMultiplier,
   rateUnitSuffix,
+  setActiveBatchMode,
+  formatBatchDuration,
+  formatBatchEu,
   setActivePowerDisplayUnit,
   setActiveRateUnit,
 } from "./rate-unit";
@@ -130,5 +133,36 @@ describe("EU per unit under the amps dial", () => {
     expect(energyPerUnitSuffix("item")).toBe(" EU/Item");
     setActivePowerDisplayUnit("eu");
     expect(formatPortRate({ kind: "item", energyPerUnit: 200 }, 10)).toBe("200 EU/Item");
+  });
+});
+
+describe("batch display mode", () => {
+  afterEach(() => {
+    setActiveBatchMode(false);
+    setActiveRateUnit("second");
+  });
+
+  it("formats finite quantities without time suffixes when batch mode is active", () => {
+    setActiveRateUnit("minute");
+    setActiveBatchMode(true);
+    expect(rateUnitMultiplier()).toBe(1);
+    expect(rateUnitSuffix(false)).toBe("");
+    expect(rateUnitSuffix(true)).toBe(" L");
+    expect(formatSlotRate(64, "item")).toBe("64");
+    expect(formatSlotRate(2000, "fluid")).toBe("2k L");
+    // Energy-per-unit reading defers to batch quantities in batch mode.
+    expect(formatPortRate({ kind: "item", energyPerUnit: 200 }, 64)).toBe("64");
+  });
+
+  it("formats batch durations and total EU cleanly", () => {
+    expect(formatBatchDuration(0)).toBe("0s");
+    expect(formatBatchDuration(0.4)).toBe("< 1s");
+    expect(formatBatchDuration(45)).toBe("45s");
+    expect(formatBatchDuration(135)).toBe("2m 15s");
+    expect(formatBatchDuration(3660)).toBe("1h 1m");
+    expect(formatBatchDuration(90000)).toBe("1d 1h");
+    expect(formatBatchEu(500)).toBe("500 EU");
+    expect(formatBatchEu(24000)).toBe("24 kEU");
+    expect(formatBatchEu(4_500_000)).toBe("4.5 MEU");
   });
 });

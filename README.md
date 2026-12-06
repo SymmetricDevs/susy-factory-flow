@@ -53,6 +53,19 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+### Docker Compose
+
+Build and start the production app in Docker with mounted datasets and custom recipe storage:
+
+```bash
+docker compose up -d --build
+```
+
+- Exposed on `http://localhost:${APP_PORT:-3000}` with healthcheck on `/api/version`.
+- `./public/datasets/susy` is mounted read-only at `/app/public/datasets/susy`.
+- `./data` is mounted read-write at `/app/data` for custom recipes and local versions.
+- For hot-reloading development in a container, run `docker compose --profile dev up dev`.
+
 ## Test
 
 ```bash

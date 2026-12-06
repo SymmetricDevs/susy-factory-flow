@@ -456,6 +456,12 @@ function familyHandlers(machines) {
       // Representative machine item (lowest tier): looked up through
       // machineItemByTranslationKey for category / selector icons.
       _metaName: String(machine.metaName || ""),
+      ...(machine.hasPerfectOC === true || machine.perfectOverclock === true
+        ? { perfectOverclock: true }
+        : {}),
+      ...(Number(machine.parallelLimit) > 1
+        ? { maxParallel: Math.floor(Number(machine.parallelLimit)) }
+        : {}),
       ...(Number.isFinite(Number(machine.tier))
         ? {
             minimumTier:
@@ -482,10 +488,13 @@ for (const [mapName, map] of Object.entries(raw.recipemaps || {})) {
   for (const family of families) {
     const machineItem = machineItemByTranslationKey.get(family._metaName);
     if (!machineItem) continue;
+    const cleanDisplayName = family.id.startsWith("multi:")
+      ? String(machineItem.displayName || family.label).replace(/^Basic\s+/i, "").trim()
+      : family.label;
     const resource = {
       kind: "item",
       id: machineItem.id,
-      displayName: machineItem.displayName,
+      displayName: cleanDisplayName || family.label,
       modId: modIdOf(machineItem.id),
     };
     addResource({ ...resource });

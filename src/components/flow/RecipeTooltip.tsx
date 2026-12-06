@@ -50,7 +50,14 @@ export function TooltipActions({ actions }: { actions: readonly TooltipAction[] 
 }
 
 export function RecipeTooltip({ view, children }: { view: RecipeTooltipView; children?: ReactNode }) {
-  const modeColor = view.mode === "pool" ? "text-[#6f9cff]" : view.mode === "solve" ? "text-[#c78bff]" : "text-[#f5b642]";
+  const modeColor =
+    view.mode === "pool"
+      ? "text-[#6f9cff]"
+      : view.mode === "batch"
+        ? "text-[#4ee0a0]"
+        : view.mode === "solve"
+          ? "text-[#c78bff]"
+          : "text-[#f5b642]";
   // ONE body size (14/20) everywhere but the heading; the panel is as wide
   // as its longest line and no wider, capped so a paragraph still wraps.
   // The footer stacks one gesture per line so it never sets that width.

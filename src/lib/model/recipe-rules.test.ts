@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMachineHandlerToRecipe,
+  formatMachineTitle,
   getRecipeCoilTierControl,
   getRecipeMachineConfigTierControls,
   getRecipeMachineHandlers,
@@ -517,6 +518,21 @@ describe("machine handlers and runtime calculations", () => {
     expect(applied.durationTicks).toBe(recipe.durationTicks);
     expect(applied.eut).toBe(recipe.eut);
     expect(applied.machineType).toBe("Dangote Distillus");
+  });
+});
+
+describe("formatMachineTitle", () => {
+  it("strips Basic and other singleblock tier prefixes", () => {
+    expect(formatMachineTitle("Basic Macerator")).toBe("Macerator");
+    expect(formatMachineTitle("Basic Chemical Reactor")).toBe("Chemical Reactor");
+    expect(formatMachineTitle("Advanced Chemical Reactor II")).toBe("Chemical Reactor");
+    expect(formatMachineTitle("Turbo Centrifuge (HV)")).toBe("Centrifuge");
+  });
+
+  it("preserves multiblock names and fusion numerals while stripping Basic", () => {
+    expect(formatMachineTitle("Electric Blast Furnace", "multiblock")).toBe("Electric Blast Furnace");
+    expect(formatMachineTitle("Basic Large Chemical Reactor", "multiblock")).toBe("Large Chemical Reactor");
+    expect(formatMachineTitle("Fusion Reactor Mk-I")).toBe("Fusion Reactor Mk-I");
   });
 });
 

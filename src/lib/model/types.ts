@@ -796,6 +796,12 @@ export interface FactoryProject {
    */
   poolMode?: boolean;
   /**
+   * BATCH MODE: plan a finite batch rather than steady-state rates.
+   * Product drawers carry total quantities; machine counts remain editable
+   * and determine the batch runtime. Implies solve mode.
+   */
+  batchMode?: boolean;
+  /**
    * Pool mode's cell-to-fluid bridges: litres one filled cell holds, keyed
    * by the cell item id, read from the Canner's own recipes (never
    * guessed) and fetched for every cell/fluid pair the plan's slots name.
@@ -880,6 +886,12 @@ export interface NodeThroughputResult {
   recipeName: string;
   enabled: boolean;
   operationRatePerSecond: number;
+  /** Batch mode: total crafts required for this batch. */
+  batchCrafts?: number;
+  /** Batch mode: runtime in seconds with the configured machine count. */
+  batchDurationSeconds?: number;
+  /** Batch mode: total EU consumed by this node across the batch. */
+  batchTotalEu?: number;
   inputs: Record<ResourceKey, ResourceFlow>;
   outputs: Record<ResourceKey, ResourceFlow>;
   euT: number;
@@ -1005,6 +1017,10 @@ export interface ThroughputResult {
   edges: Record<string, EdgeThroughput>;
   totalEuT: number;
   totalEuPerSecond: number;
+  /** Batch mode: critical-path batch runtime and total energy across active nodes. */
+  batchMode?: boolean;
+  batchDurationSeconds?: number;
+  batchTotalEu?: number;
   fuelEstimate?: FuelEstimate;
   bottlenecks: BottleneckReport[];
   externalInputs: ResourceBalance[];

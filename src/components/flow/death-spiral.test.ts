@@ -321,4 +321,62 @@ describe("findDeathSpirals", () => {
     expect(story.what).toContain("4 machines feed each other");
     expect(story.fix).toContain("Wire a source into any machine in the ring");
   });
+
+  it("identifies the exact machine causing a net material loss in an asymmetric loop", () => {
+    // M1 needs 10 sand -> makes 10 glass (0 loss).
+    // M2 needs 10 glass -> returns only 5 sand (-5/s sand deficit).
+    // M1 is the starving consumer where the sand top-up must be wired.
+    const proj = project({
+      recipes: [
+        recipe(
+          "r-m1",
+          [{ kind: "item", id: "item:sand", amount: 10 }],
+          [{ kind: "item", id: "item:glass", amount: 10 }],
+        ),
+        recipe(
+          "r-m2",
+          [{ kind: "item", id: "item:glass", amount: 10 }],
+          [{ kind: "item", id: "item:sand", amount: 5 }],
+        ),
+      ],
+      nodes: [node("M1", "r-m1"), node("M2", "r-m2")],
+      edges: [
+        edge("e1", "M1", "M2", "item:glass"),
+        edge("e2", "M2", "M1", "item:sand"),
+      ],
+    });
+    const result = calculateThroughput(proj);
+    const { spirals } = findDeathSpirals(proj, result);
+    expect(spirals).toHaveLength(1);
+    expect(spirals[0]!.culpritNodeIds).toEqual(["M1"]);
+    expect(spirals[0]!.culprits[0]).toMatchObject({
+      nodeId: "M1",
+      resourceKey: "item:item:sand",
+      cause: "needs-priming",
+    });
+    expect(spirals[0]!.culprits[0]!.deficitPerSecond).toBeCloseTo(5, 4);
+
+    const v1 = deriveNodeVerdict(proj, result, "M1");
+    const v2 = deriveNodeVerdict(proj, result, "M2");
+    expect(v1.isSpiralCulprit).toBe(true);
+    expect(v2.isSpiralCulprit).toBe(false);
+
+    const story = describeDeathSpiral(spirals[0]!);
+    expect(story.short).toContain("Machine r-m1");
+    expect(story.fix).toContain("Machine r-m1");
+  });
+
+  it("identifies the tap site when an outside consumer drains a balanced loop", () => {
+    const proj = ring(10, { outlet: true });
+    const result = calculateThroughput(proj);
+    const { spirals } = findDeathSpirals(proj, result);
+    expect(spirals).toHaveLength(1);
+    expect(spirals[0]!.culpritNodeIds).toEqual(["B"]);
+    expect(spirals[0]!.culprits[0]).toMatchObject({
+      nodeId: "B",
+      cause: "external-tap",
+    });
+    expect(deriveNodeVerdict(proj, result, "B").isSpiralCulprit).toBe(true);
+    expect(deriveNodeVerdict(proj, result, "A").isSpiralCulprit).toBe(false);
+  });
 });

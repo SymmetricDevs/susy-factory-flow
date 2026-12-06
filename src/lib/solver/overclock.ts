@@ -227,11 +227,15 @@ export function getOverclockedRecipeStats(
   // buy an overclock. A chem plant running six parallels of a 480 EU/t recipe
   // draws 2880 EU/t, which already fills an IV hatch - no overclock, however
   // far above the recipe's HV minimum the machine is powered.
+  const behaviour = effectiveRecipe.machineType
+    ? getMachineBehaviour(effectiveRecipe.machineType)
+    : undefined;
   const parallels = effectiveRecipe.machineType
     ? getMachineParallelMultiplier(effectiveRecipe as Recipe, node)
     : 1;
+  const parallelEuFactor = behaviour?.pureParallel ? 1 : parallels;
   const parallelEuT =
-    Math.abs(effectiveRecipe.eut) * eutMultiplier * heatDiscountMultiplier * parallels;
+    Math.abs(effectiveRecipe.eut) * eutMultiplier * heatDiscountMultiplier * parallelEuFactor;
 
   // Overclocks counted the way OverclockCalculator counts them: whole
   // power-of-four steps of the machine's power over the recipe's draw, and

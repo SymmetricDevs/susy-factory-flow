@@ -32,7 +32,52 @@ const UNITS: Record<RateUnit, { multiplier: number; per: string }> = {
   eu: { multiplier: 1, per: "s" },
 };
 
-const state: { unit: RateUnit } = { unit: "second" };
+const state: { unit: RateUnit; batchMode: boolean } = { unit: "second", batchMode: false };
+
+export function setActiveBatchMode(enabled: boolean): void {
+  state.batchMode = enabled;
+}
+
+export function isBatchDisplayMode(): boolean {
+  return state.batchMode;
+}
+
+export function formatBatchDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return "0s";
+  }
+  if (seconds < 1) {
+    return "< 1s";
+  }
+  const rounded = Math.round(seconds);
+  if (rounded < 60) {
+    return `${rounded}s`;
+  }
+  const days = Math.floor(rounded / 86400);
+  const hours = Math.floor((rounded % 86400) / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const secs = rounded % 60;
+  if (days > 0) {
+    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  }
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+  return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+}
+
+export function formatBatchEu(eu: number): string {
+  if (!Number.isFinite(eu) || eu <= 0) {
+    return "0 EU";
+  }
+  const formatScaled = (value: number, unit: string) =>
+    `${value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : value >= 10 ? 1 : 2 })} ${unit}`;
+  if (eu >= 1e12) return formatScaled(eu / 1e12, "TEU");
+  if (eu >= 1e9) return formatScaled(eu / 1e9, "GEU");
+  if (eu >= 1e6) return formatScaled(eu / 1e6, "MEU");
+  if (eu >= 1e3) return formatScaled(eu / 1e3, "kEU");
+  return `${Math.round(eu).toLocaleString("en-US")} EU`;
+}
 
 export function setActiveRateUnit(unit: RateUnit): void {
   state.unit = unit;
@@ -44,7 +89,7 @@ export function getActiveRateUnit(): RateUnit {
 
 /** The energy-per-unit reading is on: outputs read EU each, not a rate. */
 export function isEnergyRateUnit(): boolean {
-  return state.unit === "eu";
+  return !state.batchMode && state.unit === "eu";
 }
 
 /**
@@ -87,10 +132,13 @@ export function energyPerUnitDisplaySuffix(kind: string): string {
 
 /** Multiply a per-second figure by this before display. */
 export function rateUnitMultiplier(): number {
-  return UNITS[state.unit].multiplier;
+  return state.batchMode ? 1 : UNITS[state.unit].multiplier;
 }
 
 export function rateUnitSuffix(fluid: boolean): string {
+  if (state.batchMode) {
+    return fluid ? " L" : "";
+  }
   const { per } = UNITS[state.unit];
   return fluid ? ` L/${per}` : `/${per}`;
 }
@@ -155,5 +203,5 @@ export function powerDisplaySuffix(): string {
  * already keep more precision.
  */
 export function rateUnitPrecisionScale(): number {
-  return Math.min(rateUnitMultiplier(), 1);
+  return state.batchMode ? 1 : Math.min(rateUnitMultiplier(), 1);
 }

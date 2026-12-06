@@ -56,6 +56,7 @@ import {
   Hammer,
   Hexagon,
   ImagePlus,
+  Layers,
   LoaderCircle,
   Magnet,
   Minus,
@@ -6581,6 +6582,7 @@ const DeathSpiralNotice = memo(function DeathSpiralNotice({
   const project = useFactoryStore((state) => state.project);
   const lastResult = useFactoryStore((state) => state.lastResult);
   const [dismissedId, setDismissedId] = useState<string | undefined>(undefined);
+  const [showIndex, setShowIndex] = useState(0);
   const spirals = useMemo(
     () => findDeathSpirals(project, lastResult).spirals,
     [project, lastResult],
@@ -6591,6 +6593,8 @@ const DeathSpiralNotice = memo(function DeathSpiralNotice({
     return null;
   }
   const story = describeDeathSpiral(spiral);
+  const showTargets = spiral.culpritNodeIds.length > 0 ? spiral.culpritNodeIds : spiral.machineIds;
+  const showAt = showIndex % showTargets.length;
 
   return (
     <div className="nodrag pointer-events-auto flex max-w-[min(calc(92*var(--ui-vw)),560px)] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 border-2 border-[#c34c4c] bg-[#2b1c1c] px-2 py-1.5 font-mono text-[12px] text-[#f2e4e4] shadow-[inset_2px_2px_0_#7a3636,inset_-2px_-2px_0_#1a1010,4px_4px_0_rgba(0,0,0,0.35)]">
@@ -6603,7 +6607,10 @@ const DeathSpiralNotice = memo(function DeathSpiralNotice({
       ) : null}
       <button
         type="button"
-        onClick={() => onShow(spiral.machineIds)}
+        onClick={() => {
+          onShow([showTargets[showAt]!]);
+          setShowIndex(showAt + 1);
+        }}
         className="shrink-0 border border-[#c34c4c] bg-[#4a2424] px-2 py-0.5 font-bold text-[#ffd0d0] hover:bg-[#63302f]"
       >
         Show me
@@ -7121,8 +7128,8 @@ const missingProductIds = (project: FactoryProject): string[] => {
 };
 
 /**
- * Solve or Pool mode with no number typed anywhere has nothing to solve FOR,
- * so the board keeps showing plan figures and this banner says why, in the
+ * Solve, Pool, or Batch mode with no number typed anywhere has nothing to solve
+ * FOR, so the board keeps showing plan figures and this banner says why, in the
  * notice stack's anatomy and the active mode's colour. No dismiss: it clears
  * itself once any rate or pin lands, and until then it explains the zeros.
  */
@@ -7137,6 +7144,7 @@ const SolveModeNotice = memo(function SolveModeNotice({
     (state) => state.project.solveMode === true && !hasAnySolveNumbers(state.project),
   );
   const poolMode = useFactoryStore((state) => state.project.poolMode === true);
+  const batchMode = useFactoryStore((state) => state.project.batchMode === true);
   const missingCount = useFactoryStore((state) =>
     state.project.solveMode === true && !hasAnySolveNumbers(state.project)
       ? missingProductIds(state.project).length
@@ -7145,25 +7153,40 @@ const SolveModeNotice = memo(function SolveModeNotice({
   if (!asking) {
     return null;
   }
+  const boxClass = poolMode
+    ? "border-[#6f9cff] bg-[#1a2233] text-[#d3dff4] shadow-[inset_2px_2px_0_#3e567d,inset_-2px_-2px_0_#101622,4px_4px_0_rgba(0,0,0,0.35)]"
+    : batchMode
+      ? "border-[#4ee0a0] bg-[#162b23] text-[#d3f0e4] shadow-[inset_2px_2px_0_#2c6b52,inset_-2px_-2px_0_#0e1c16,4px_4px_0_rgba(0,0,0,0.35)]"
+      : "border-[#9a6fd1] bg-[#241a2e] text-[#e0d3ec] shadow-[inset_2px_2px_0_#5a4380,inset_-2px_-2px_0_#150e1c,4px_4px_0_rgba(0,0,0,0.35)]";
+  const labelClass = poolMode
+    ? "text-[#adc7ff]"
+    : batchMode
+      ? "text-[#8bf5c7]"
+      : "text-[#d9b8ff]";
+  const buttonClass = poolMode
+    ? "border-[#6f9cff] bg-[#273957] text-[#dce7ff] hover:bg-[#334b70]"
+    : batchMode
+      ? "border-[#4ee0a0] bg-[#214537] text-[#dcfff0] hover:bg-[#2c5947]"
+      : "border-[#9a6fd1] bg-[#3a2a52] text-[#ead9ff] hover:bg-[#4a3766]";
   return (
     // One line on a desktop (wider than its siblings so the button never
     // folds onto a second row); only a phone wraps it.
-    <div className={`nodrag pointer-events-auto flex max-w-[min(calc(94*var(--ui-vw)),760px)] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-2 px-3 py-2 font-mono text-[13px] ${poolMode
-      ? "border-[#6f9cff] bg-[#1a2233] text-[#d3dff4] shadow-[inset_2px_2px_0_#3e567d,inset_-2px_-2px_0_#101622,4px_4px_0_rgba(0,0,0,0.35)]"
-      : "border-[#9a6fd1] bg-[#241a2e] text-[#e0d3ec] shadow-[inset_2px_2px_0_#5a4380,inset_-2px_-2px_0_#150e1c,4px_4px_0_rgba(0,0,0,0.35)]"}`}>
-      <span className={`shrink-0 font-bold tracking-[0.5px] ${poolMode ? "text-[#adc7ff]" : "text-[#d9b8ff]"}`}>
-        {poolMode ? "POOL MODE" : "SOLVE MODE"}
+    <div className={`nodrag pointer-events-auto flex max-w-[min(calc(94*var(--ui-vw)),760px)] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-2 px-3 py-2 font-mono text-[13px] ${boxClass}`}>
+      <span className={`shrink-0 font-bold tracking-[0.5px] ${labelClass}`}>
+        {poolMode ? "POOL MODE" : batchMode ? "BATCH MODE" : "SOLVE MODE"}
       </span>
       {/* One line, never a count: what the solve needs is one number,
           anywhere. The button still points at the products missing theirs. */}
-      <span className="whitespace-nowrap compact:whitespace-normal">Set an input/output rate or pin a machine count.</span>
+      <span className="whitespace-nowrap compact:whitespace-normal">
+        {batchMode
+          ? "Set a batch target on a drawer."
+          : "Set an input/output rate or pin a machine count."}
+      </span>
       {missingCount > 0 ? (
         <button
           type="button"
           onClick={() => onShow(missingProductIds(useFactoryStore.getState().project))}
-          className={`shrink-0 border px-2 py-0.5 font-bold ${poolMode
-            ? "border-[#6f9cff] bg-[#273957] text-[#dce7ff] hover:bg-[#334b70]"
-            : "border-[#9a6fd1] bg-[#3a2a52] text-[#ead9ff] hover:bg-[#4a3766]"}`}
+          className={`shrink-0 border px-2 py-0.5 font-bold ${buttonClass}`}
         >
           Show me
         </button>
@@ -7174,20 +7197,21 @@ const SolveModeNotice = memo(function SolveModeNotice({
 
 
 /**
- * The board's three modes on one switch, exactly one lit. Each step hands
+ * The board's four modes on one switch, exactly one lit. Each step hands
  * the planner more of the work:
  *
  * - BUILD: you set the machines, the counts and the wires; the board
  *   reports what flows.
  * - SOLVE: you set the machines and the wires and type what you want; the
  *   board counts the machines.
+ * - BATCH: you set the machines, counts and wires and type target totals;
+ *   the board calculates total crafts, batch runtime, and total EU.
  * - POOL: you add recipes to the list and type what you want; the planner
  *   counts machines, shares resources and imports missing inputs for you.
  *
- * The lit key takes no click. Under the hood build is both flags off, solve
- * is solveMode, pool is solveMode plus poolMode. Each mode has its own sound.
+ * The lit key takes no click. Each mode has its own sound.
  */
-type BoardMode = "build" | "solve" | "pool";
+type BoardMode = "build" | "solve" | "batch" | "pool";
 
 const MODE_KEYS: Array<{
   mode: BoardMode;
@@ -7227,6 +7251,17 @@ const MODE_KEYS: Array<{
     glass: "rgba(199,139,255,0.16)",
   },
   {
+    mode: "batch",
+    label: "Batch mode",
+    setup: "Connect machines, set machine counts, and type target totals.",
+    result: "Total crafts, batch time, and total EU.",
+    note: "Switching modes keeps your setup and existing wires. Changing machine counts changes batch time.",
+    Icon: Layers,
+    ink: "text-[#4ee0a0]",
+    dim: "text-[#399970]",
+    glass: "rgba(78,224,160,0.16)",
+  },
+  {
     mode: "pool",
     label: "Pool mode",
     setup: "Add recipes and set input or output rates.",
@@ -7245,19 +7280,31 @@ const ModeKeys = memo(function ModeKeys({ forceIcons = false }: { forceIcons?: b
   const iconsOnly = forceIcons || compact;
   const modeStep = iconsOnly ? 44 : 96;
   const mode = useFactoryStore((state): BoardMode =>
-    state.project.poolMode === true ? "pool" : state.project.solveMode === true ? "solve" : "build",
+    state.project.poolMode === true
+      ? "pool"
+      : state.project.batchMode === true
+        ? "batch"
+        : state.project.solveMode === true
+          ? "solve"
+          : "build",
   );
   const setBoardMode = useFactoryStore((state) => state.setBoardMode);
   const index = Math.max(0, MODE_KEYS.findIndex((entry) => entry.mode === mode));
   const pick = useCallback(
     (key: BoardMode) => {
       const current = useFactoryStore.getState().project;
-      const now: BoardMode = current.poolMode ? "pool" : current.solveMode ? "solve" : "build";
+      const now: BoardMode = current.poolMode
+        ? "pool"
+        : current.batchMode
+          ? "batch"
+          : current.solveMode
+            ? "solve"
+            : "build";
       if (key === now) {
         return;
       }
       // One sound per mode, never a ladder that follows the direction.
-      playBoardSound(key === "pool" ? "poolOn" : key === "solve" ? "solveOn" : "buildOn");
+      playBoardSound(key === "pool" ? "poolOn" : key === "solve" || key === "batch" ? "solveOn" : "buildOn");
       // The switch waits one task: it re-solves and re-renders every card,
       // and Firefox flushes audio only when the scheduling task ends, so a
       // sound in the same task as that freeze arrives late or clipped
@@ -7331,7 +7378,14 @@ const ModeKeys = memo(function ModeKeys({ forceIcons = false }: { forceIcons?: b
     }
     wheelAccRef.current -= steps * NOTCH;
     const current = useFactoryStore.getState().project;
-    const at = current.poolMode ? 2 : current.solveMode ? 1 : 0;
+    const now: BoardMode = current.poolMode
+      ? "pool"
+      : current.batchMode
+        ? "batch"
+        : current.solveMode
+          ? "solve"
+          : "build";
+    const at = Math.max(0, MODE_KEYS.findIndex((entry) => entry.mode === now));
     const next = Math.max(0, Math.min(MODE_KEYS.length - 1, at + Math.sign(steps)));
     if (next !== at) {
       pick(MODE_KEYS[next]!.mode);
@@ -7383,7 +7437,7 @@ const ModeKeys = memo(function ModeKeys({ forceIcons = false }: { forceIcons?: b
               )}
               {note && <p className="border-t border-line pt-2.5 text-fg-muted">{note}</p>}
               {/* Canvas modes keep their flow picture; Pool uses the list. */}
-              {key !== "pool" && <div className="border-t border-line pt-3">
+              {(key === "build" || key === "solve") && <div className="border-t border-line pt-3">
                 <img
                   src={`/mode-art/${key}.webp`}
                   alt=""
@@ -7457,6 +7511,7 @@ const SourceToolbar = memo(function SourceToolbar({
   /** A banner has the top line: step down one. */
   shiftedDown: boolean;
 }) {
+  const batchMode = useFactoryStore((state) => state.project.batchMode === true);
   const rateUnit = useFactoryStore((state) => state.rateUnit);
   const setRateUnit = useFactoryStore((state) => state.setRateUnit);
   const rateChoice =
@@ -7548,8 +7603,10 @@ const SourceToolbar = memo(function SourceToolbar({
         <div ref={rateRef} className="relative flex">
           <button
             type="button"
+            disabled={batchMode}
             onClick={() => setRateMenuOpen((was) => !was)}
             onWheel={(event) => {
+              if (batchMode) return;
               // The key is also a wheel dial: scroll up climbs the ladder,
               // clamped at the ends. Stopped so the board never zooms.
               event.stopPropagation();
@@ -7563,14 +7620,20 @@ const SourceToolbar = memo(function SourceToolbar({
                 setRateUnit(RATE_UNIT_CHOICES[next]!.unit);
               }
             }}
-            aria-expanded={isRateMenuOpen}
-            aria-label={`Rate unit: ${rateChoice.title.toLowerCase()}`}
+            aria-expanded={batchMode ? false : isRateMenuOpen}
+            aria-label={batchMode ? "Rate unit: batch quantities" : `Rate unit: ${rateChoice.title.toLowerCase()}`}
             className={[
               "pointer-events-auto relative z-10 flex h-8 w-8 items-center justify-center border-2 border-[var(--mc-15)] font-mono text-[12px] font-black",
-              isRateMenuOpen ? TOOL_FACE_ON : rateUnit === "eu" ? TOOL_FACE_ENERGY : TOOL_FACE_OFF,
+              batchMode
+                ? `${TOOL_FACE_OFF} text-[#4ee0a0]`
+                : isRateMenuOpen
+                  ? TOOL_FACE_ON
+                  : rateUnit === "eu"
+                    ? TOOL_FACE_ENERGY
+                    : TOOL_FACE_OFF,
             ].join(" ")}
           >
-            {rateChoice.label}
+            {batchMode ? "Qty" : rateChoice.label}
           </button>
           {isRateMenuOpen ? (
             <div className="absolute left-0 top-[calc(100%+10px)] z-30 flex w-max flex-col gap-1 border-2 border-[var(--mc-15)] bg-[var(--mc-78)] p-1 shadow-[4px_4px_0_rgba(0,0,0,0.45)]">

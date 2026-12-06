@@ -2307,6 +2307,21 @@ html:not([data-app-font="minecraft"]) [class*="[text-shadow:"] {
     0 0 var(--dead-loop-halo) 1px rgba(200, 60, 60, 0.25);
 }
 
+.dead-loop-ring--culprit {
+  --dead-loop-ring: 4px;
+  --dead-loop-halo: 14px;
+  --dead-loop-halo-lit: 30px;
+  box-shadow:
+    0 0 0 var(--dead-loop-ring) #d93838,
+    0 0 var(--dead-loop-halo) 2px rgba(235, 65, 65, 0.42);
+}
+
+.dead-loop-ring--member {
+  --dead-loop-ring: 2px;
+  --dead-loop-halo: 6px;
+  box-shadow: 0 0 0 var(--dead-loop-ring) rgba(168, 59, 59, 0.68);
+}
+
 .dead-loop-ring::after {
   content: "";
   position: absolute;
@@ -2316,6 +2331,10 @@ html:not([data-app-font="minecraft"]) [class*="[text-shadow:"] {
     0 0 var(--dead-loop-halo-lit) 6px rgba(255, 90, 90, 0.6);
   opacity: 0;
   animation: dead-loop-breathe var(--board-pulse) ease-in-out infinite;
+}
+
+.dead-loop-ring--member::after {
+  content: none;
 }
 
 /* Actual input shortfalls use the blocked/amber state family. This ring stays

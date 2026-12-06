@@ -110,7 +110,7 @@ function PowerScaleMarker({ position, label, caption, lane, kind, transition, ti
 }
 
 type Consumption = {
-  mode: "build" | "solve" | "pool";
+  mode: "build" | "solve" | "batch" | "pool";
   plannedEuT?: number;
   utilization?: number;
   sharedAverageEuT?: number;
@@ -314,7 +314,7 @@ export function PowerReadout({
         </section>
       ) : null}
       <div className={`mt-2 ${compact ? "" : "h-[58px]"} shrink-0 border-t border-line pt-1`} data-power-consumption>
-        {mode !== "build" ? (
+        {mode === "solve" || mode === "pool" ? (
           plannedEuT === undefined ? (
             <p className="text-fg-muted">Power demand appears after calculation.</p>
           ) : (

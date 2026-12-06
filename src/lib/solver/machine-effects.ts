@@ -337,10 +337,11 @@ export function getMachineParallelMultiplier(
   recipe: MachineEffectRecipe,
   node: MachineEffectNode,
 ): number {
-  return Math.min(
-    getMachineStructuralParallels(recipe, node),
-    getPoweredParallelLimit(recipe, node),
-  );
+  const structural = getMachineStructuralParallels(recipe, node);
+  if (getMachineBehaviour(recipe.machineType)?.pureParallel) {
+    return structural;
+  }
+  return Math.min(structural, getPoweredParallelLimit(recipe, node));
 }
 
 export function getMachineStructuralParallels(

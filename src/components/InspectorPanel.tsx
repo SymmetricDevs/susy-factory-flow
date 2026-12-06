@@ -25,6 +25,8 @@ import { sectionNodeId } from "@/lib/model/shared-machine";
 import { applyRecipeInputOverrides } from "@/lib/model/recipe-input-overrides";
 import {
   energyPerUnit,
+  formatBatchDuration,
+  formatBatchEu,
   isEnergyRateUnit,
   rateMultiplierForKind,
   rateSuffixForKind,
@@ -586,7 +588,8 @@ function FlowIOPanel() {
   const shortfallPanelHeight = selectedNodeShortfalls
     ? 28 + selectedNodeShortfalls.inputs.length * 26
     : 0;
-  const contentHeight = 78 + (selection ? 28 : 0) + shortfallPanelHeight + measureFlowRows(
+  const batchBannerHeight = result.batchMode ? 32 : 0;
+  const contentHeight = 78 + batchBannerHeight + (selection ? 28 : 0) + shortfallPanelHeight + measureFlowRows(
     buildFlowRows(sections, collapsed, workspace.trendsOpen && !selection ? marks.favourites : EMPTY_KEYS, canEditRates ? drawers : undefined),
     ROW_HEIGHTS,
   ).totalHeight;
@@ -738,6 +741,20 @@ function FlowIOPanel() {
           ) : null}
         </div>
       </div>
+
+      {result.batchMode ? (
+        <div
+          data-testid="batch-summary"
+          className="mx-2 mt-1 flex items-center justify-between gap-2 rounded border border-emerald-500/40 bg-emerald-950/35 px-2 py-1 font-mono text-[11px] text-emerald-200"
+        >
+          <span>
+            Batch time: <strong>{formatBatchDuration(result.batchDurationSeconds ?? 0)}</strong>
+          </span>
+          <span>
+            Total energy: <strong>{formatBatchEu(result.batchTotalEu ?? 0)}</strong>
+          </span>
+        </div>
+      ) : null}
 
       <FlowVirtualList
         rateColumn={rateColumn}

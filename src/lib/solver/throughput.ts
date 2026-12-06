@@ -35,6 +35,7 @@ import {
   solveEquilibrium,
   type EquilibriumSolution,
 } from "./equilibrium";
+import { getMachineBehaviour } from "../machines/machine-table";
 import { getMachineOutputMultiplier, getMachineParallelMultiplier } from "./machine-effects";
 import { getOverclockedRecipeStats } from "./overclock";
 import {
@@ -210,8 +211,11 @@ export function calculateThroughput(
       addFlow(outputs, output, amountPerSecond);
     }
 
+    const euParallelMultiplier = getMachineBehaviour(effectiveRecipe.machineType)?.pureParallel
+      ? 1
+      : machineParallelMultiplier;
     const euT =
-      overclockedRecipe.eut * node.machineCount * node.parallel * machineParallelMultiplier;
+      overclockedRecipe.eut * node.machineCount * node.parallel * euParallelMultiplier;
     totalEuT += euT;
 
     nodes[node.id] = {
@@ -536,8 +540,11 @@ function finalizeSolveModeResult(
     });
   }
 
+  const batchMode = project.batchMode === true;
   const countByNode = new Map(project.nodes.map((node) => [node.id, node.machineCount]));
   let totalEuT = 0;
+  let batchDurationSeconds = 0;
+  let batchTotalEu = 0;
   for (const nodeResult of Object.values(nodes)) {
     if (!nodeResult.enabled || nodeResult.status === "missing-recipe") {
       continue;
@@ -555,6 +562,11 @@ function finalizeSolveModeResult(
       nodeResult.demandUtilization = 0;
       nodeResult.requiredRatePerSecond = 0;
       nodeResult.status = "underutilized";
+      if (batchMode) {
+        nodeResult.batchCrafts = 0;
+        nodeResult.batchDurationSeconds = 0;
+        nodeResult.batchTotalEu = 0;
+      }
       continue;
     }
     nodeResult.operationRatePerSecond *= act;
@@ -566,6 +578,15 @@ function finalizeSolveModeResult(
     }
     nodeResult.euT *= act;
     totalEuT += nodeResult.euT;
+    if (batchMode) {
+      const nodeDuration = act;
+      const nodeBatchEu = nodeResult.euT * TICKS_PER_SECOND;
+      nodeResult.batchCrafts = nodeResult.operationRatePerSecond;
+      nodeResult.batchDurationSeconds = nodeDuration;
+      nodeResult.batchTotalEu = nodeBatchEu;
+      batchDurationSeconds = Math.max(batchDurationSeconds, nodeDuration);
+      batchTotalEu += nodeBatchEu;
+    }
     nodeResult.utilization = 1;
     nodeResult.capableUtilization = 1;
     nodeResult.demandUtilization = 1;
@@ -603,7 +624,9 @@ function finalizeSolveModeResult(
         id: `solve-target:${storage.id}`,
         kind: "resource-deficit",
         severity: "critical",
-        message: `${storage.displayName ?? storage.resourceId}: no chain can ${isInputRate(storage, roles.get(storage.id)) ? "use" : "make"} ${Math.abs(storage.targetPerSecond ?? 0).toFixed(2)}/s at these targets.`,
+        message: batchMode
+          ? `${storage.displayName ?? storage.resourceId}: no chain can ${isInputRate(storage, roles.get(storage.id)) ? "use" : "make"} ${Math.abs(storage.targetPerSecond ?? 0).toFixed(2)} for these targets.`
+          : `${storage.displayName ?? storage.resourceId}: no chain can ${isInputRate(storage, roles.get(storage.id)) ? "use" : "make"} ${Math.abs(storage.targetPerSecond ?? 0).toFixed(2)}/s at these targets.`,
       });
     }
   }
@@ -627,6 +650,13 @@ function finalizeSolveModeResult(
     edges: edgeResults,
     totalEuT,
     totalEuPerSecond: totalEuT * TICKS_PER_SECOND,
+    ...(batchMode
+      ? {
+          batchMode: true,
+          batchDurationSeconds,
+          batchTotalEu,
+        }
+      : {}),
     fuelEstimate: calculateFuelEstimate(project, totalEuT),
     bottlenecks,
     externalInputs,

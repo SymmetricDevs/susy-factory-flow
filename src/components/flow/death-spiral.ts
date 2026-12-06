@@ -1,5 +1,5 @@
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
-import { makeResourceKey } from "@/lib/model";
+import { formatMachineTitle, makeResourceKey } from "@/lib/model";
 import { DEAD_RING_EPSILON, stronglyConnectedComponents } from "@/lib/solver/equilibrium";
 import { getSetupRules } from "@/lib/model/setup-rules";
 import { getPoolProject } from "@/lib/solver/pool-mode";
@@ -27,6 +27,17 @@ import { findBareSlots } from "./bare-slots";
 const DEAD_EPSILON = DEAD_RING_EPSILON;
 const RATE_EPSILON = 1e-6;
 
+export interface DeathSpiralCulprit {
+  nodeId: string;
+  machineName: string;
+  resourceKey: string;
+  resourceName: string;
+  producedPerSecond: number;
+  consumedPerSecond: number;
+  deficitPerSecond: number;
+  cause: "dead-feeder" | "external-tap" | "internal-loss" | "needs-priming";
+}
+
 export interface DeathSpiral {
   /** Stable id: the smallest member node id. Survives re-solves. */
   id: string;
@@ -34,6 +45,10 @@ export interface DeathSpiral {
   nodeIds: string[];
   /** Machine members only — what the copy counts. */
   machineIds: string[];
+  /** The specific machine(s) causing the deficit, ordered most severe first. */
+  culprits: DeathSpiralCulprit[];
+  /** Unique machine ids of the culprit(s) to highlight and focus with Show me. */
+  culpritNodeIds: string[];
   /** The wires that make up the ring — both ends inside it. */
   edgeIds: string[];
   /** Display names of the goods that travel round the ring. */
@@ -79,44 +94,149 @@ const cache = new WeakMap<
   { result: ThroughputResult | undefined; index: DeathSpiralIndex }
 >();
 
-/** A stopped ring is a dead loop only when its circulating material runs short. */
-function loopLosesMaterial(
+interface LoopDeficitAnalysis {
+  losesMaterial: boolean;
+  losingResources: Array<{
+    resourceKey: string;
+    resourceName: string;
+    producedPerSecond: number;
+    consumedPerSecond: number;
+    deficitPerSecond: number;
+    internalConsumedPerSecond: number;
+    externalTapPerSecond: number;
+    tapSourceIds: string[];
+    nodeTotals: Array<{ nodeId: string; produced: number; consumed: number }>;
+  }>;
+}
+
+/** A stopped ring is a dead loop only when its circulating material runs short, and identifies which resource/machine loses it. */
+function analyzeLoopDeficits(
   members: ReadonlySet<string>,
   project: FactoryProject,
   result: ThroughputResult,
-): boolean {
-  const totals = new Map<string, { produced: number; consumed: number }>();
-  const add = (key: string, direction: "produced" | "consumed", rate: number) => {
+  storageIds: ReadonlySet<string>,
+): LoopDeficitAnalysis {
+  const totals = new Map<
+    string,
+    {
+      resourceName: string;
+      produced: number;
+      internalConsumed: number;
+      externalTap: number;
+      tapSourceIds: Set<string>;
+      byNode: Map<string, { produced: number; consumed: number }>;
+    }
+  >();
+  const ensure = (key: string, displayName?: string) => {
+    let entry = totals.get(key);
+    if (!entry) {
+      entry = {
+        resourceName: displayName ?? key.split(":").pop() ?? key,
+        produced: 0,
+        internalConsumed: 0,
+        externalTap: 0,
+        tapSourceIds: new Set(),
+        byNode: new Map(),
+      };
+      totals.set(key, entry);
+    } else if (displayName && entry.resourceName === key.split(":").pop()) {
+      entry.resourceName = displayName;
+    }
+    return entry;
+  };
+  const addNodeFlow = (
+    nodeId: string,
+    key: string,
+    direction: "produced" | "consumed",
+    rate: number,
+    displayName?: string,
+  ) => {
     if (rate <= RATE_EPSILON) return;
-    const entry = totals.get(key) ?? { produced: 0, consumed: 0 };
-    entry[direction] += rate;
-    totals.set(key, entry);
+    const entry = ensure(key, displayName);
+    if (direction === "produced") {
+      entry.produced += rate;
+    } else {
+      entry.internalConsumed += rate;
+    }
+    const perNode = entry.byNode.get(nodeId) ?? { produced: 0, consumed: 0 };
+    perNode[direction] += rate;
+    entry.byNode.set(nodeId, perNode);
   };
 
   for (const nodeId of members) {
+    if (storageIds.has(nodeId)) continue;
     const node = result.nodes[nodeId];
     if (!node) continue;
     for (const flow of Object.values(node.outputs)) {
-      if (flow.kind !== "power") add(flow.key, "produced", flow.amountPerSecond);
+      if (flow.kind !== "power") {
+        addNodeFlow(nodeId, flow.key, "produced", flow.amountPerSecond, flow.displayName);
+      }
     }
     for (const flow of Object.values(node.inputs)) {
-      if (flow.kind !== "power") add(flow.key, "consumed", flow.amountPerSecond);
+      if (flow.kind !== "power") {
+        addNodeFlow(nodeId, flow.key, "consumed", flow.amountPerSecond, flow.displayName);
+      }
     }
   }
+
+  // Attribute taps leaving a pass-through buffer in `members` back to the ring
+  // machine(s) feeding that buffer so culprits are always machine cards.
+  const ringProducersForStorage = (storageId: string, key: string): string[] => {
+    const out: string[] = [];
+    for (const edge of project.edges) {
+      if (
+        edge.target === storageId &&
+        members.has(edge.source) &&
+        !storageIds.has(edge.source) &&
+        makeResourceKey(edge.resourceKind, edge.resourceId) === key
+      ) {
+        out.push(edge.source);
+      }
+    }
+    return out;
+  };
 
   // Material drawn off the ring by an outside consumer is a loop loss too,
   // even when every recipe itself returns exactly what it consumes.
   for (const edge of project.edges) {
     if (!members.has(edge.source) || members.has(edge.target)) continue;
     const edgeResult = result.edges[edge.id];
+    const demand = edgeResult?.nameplateDemandPerSecond ?? 0;
+    if (demand <= RATE_EPSILON) continue;
     const key = makeResourceKey(edge.resourceKind, edge.resourceId);
-    add(key, "consumed", edgeResult?.nameplateDemandPerSecond ?? 0);
+    const entry = ensure(key, edge.label ?? edge.resourceId);
+    entry.externalTap += demand;
+    if (!storageIds.has(edge.source)) {
+      entry.tapSourceIds.add(edge.source);
+    } else {
+      for (const producerId of ringProducersForStorage(edge.source, key)) {
+        entry.tapSourceIds.add(producerId);
+      }
+    }
   }
 
-  for (const { produced, consumed } of totals.values()) {
-    if (consumed - produced > Math.max(RATE_EPSILON, consumed * 1e-6)) return true;
+  const losingResources: LoopDeficitAnalysis["losingResources"] = [];
+  for (const [resourceKey, entry] of totals) {
+    const consumed = entry.internalConsumed + entry.externalTap;
+    const deficit = consumed - entry.produced;
+    if (deficit > Math.max(RATE_EPSILON, consumed * 1e-6)) {
+      losingResources.push({
+        resourceKey,
+        resourceName: entry.resourceName,
+        producedPerSecond: entry.produced,
+        consumedPerSecond: consumed,
+        deficitPerSecond: deficit,
+        internalConsumedPerSecond: entry.internalConsumed,
+        externalTapPerSecond: entry.externalTap,
+        tapSourceIds: [...entry.tapSourceIds].sort(),
+        nodeTotals: [...entry.byNode.entries()]
+          .map(([nodeId, flow]) => ({ nodeId, produced: flow.produced, consumed: flow.consumed }))
+          .sort((a, b) => a.nodeId.localeCompare(b.nodeId)),
+      });
+    }
   }
-  return false;
+  losingResources.sort((left, right) => right.deficitPerSecond - left.deficitPerSecond);
+  return { losesMaterial: losingResources.length > 0, losingResources };
 }
 
 /**
@@ -246,7 +366,8 @@ export function findDeathSpirals(
       const capable = nodeResult.capableUtilization ?? 1;
       return nodeResult.utilization <= DEAD_EPSILON && capable <= DEAD_EPSILON;
     });
-    if (!allStarved || !loopLosesMaterial(members, project, result)) {
+    const deficitAnalysis = analyzeLoopDeficits(members, project, result, storageIds);
+    if (!allStarved || !deficitAnalysis.losesMaterial) {
       continue;
     }
 
@@ -276,7 +397,7 @@ export function findDeathSpirals(
         } else {
           const sourceNode = nodeById.get(edge.source);
           const recipe = sourceNode ? recipeById.get(sourceNode.recipeId) : undefined;
-          const feederName = recipe?.machineType ?? recipe?.name ?? "a machine";
+          const feederName = formatMachineTitle(recipe?.machineType ?? recipe?.name ?? "a machine");
           externalSourceNames.add(feederName);
           // A supplier that could deliver NOTHING (capability, not desire -
           // an idle-but-able feeder shows available flow) and is itself at a
@@ -297,10 +418,89 @@ export function findDeathSpirals(
       }
     }
 
+    const machineNameOf = (id: string): string => {
+      const node = nodeById.get(id);
+      const recipe = node ? recipeById.get(node.recipeId) : undefined;
+      return formatMachineTitle(recipe?.machineType ?? recipe?.name ?? "a machine");
+    };
+    const rawCulprits: DeathSpiralCulprit[] = [];
+    const seenCulprit = new Set<string>();
+    const pushCulprit = (culprit: DeathSpiralCulprit) => {
+      const dedupKey = `${culprit.nodeId}|${culprit.resourceKey}`;
+      if (seenCulprit.has(dedupKey)) return;
+      seenCulprit.add(dedupKey);
+      rawCulprits.push(culprit);
+    };
+
+    if (deadFeeders.length > 0) {
+      for (const feeder of deadFeeders) {
+        const matchLoss = deficitAnalysis.losingResources.find(
+          (entry) => entry.resourceName === feeder.resourceName,
+        );
+        pushCulprit({
+          nodeId: feeder.nodeId,
+          machineName: feeder.name,
+          resourceKey: matchLoss?.resourceKey ?? feeder.resourceName,
+          resourceName: feeder.resourceName,
+          producedPerSecond: matchLoss?.producedPerSecond ?? 0,
+          consumedPerSecond: matchLoss?.consumedPerSecond ?? 0,
+          deficitPerSecond: matchLoss?.deficitPerSecond ?? 0,
+          cause: "dead-feeder",
+        });
+      }
+    } else {
+      for (const loss of deficitAnalysis.losingResources) {
+        const isPureExternalTap =
+          loss.internalConsumedPerSecond <= loss.producedPerSecond + RATE_EPSILON &&
+          loss.externalTapPerSecond > RATE_EPSILON &&
+          loss.tapSourceIds.length > 0;
+        if (isPureExternalTap) {
+          for (const tapNodeId of loss.tapSourceIds) {
+            pushCulprit({
+              nodeId: tapNodeId,
+              machineName: machineNameOf(tapNodeId),
+              resourceKey: loss.resourceKey,
+              resourceName: loss.resourceName,
+              producedPerSecond: loss.producedPerSecond,
+              consumedPerSecond: loss.consumedPerSecond,
+              deficitPerSecond: loss.deficitPerSecond,
+              cause: "external-tap",
+            });
+          }
+          continue;
+        }
+        const netConsumers = loss.nodeTotals.filter(
+          (entry) => entry.consumed - entry.produced > RATE_EPSILON,
+        );
+        const targets =
+          netConsumers.length > 0
+            ? netConsumers.map((entry) => entry.nodeId)
+            : loss.nodeTotals.some((entry) => entry.consumed > RATE_EPSILON)
+              ? loss.nodeTotals.filter((entry) => entry.consumed > RATE_EPSILON).map((e) => e.nodeId)
+              : [machineIds[0]!];
+        for (const targetId of targets) {
+          pushCulprit({
+            nodeId: targetId,
+            machineName: machineNameOf(targetId),
+            resourceKey: loss.resourceKey,
+            resourceName: loss.resourceName,
+            producedPerSecond: loss.producedPerSecond,
+            consumedPerSecond: loss.consumedPerSecond,
+            deficitPerSecond: loss.deficitPerSecond,
+            cause: hasExternalSource ? "internal-loss" : "needs-priming",
+          });
+        }
+      }
+    }
+    rawCulprits.sort((left, right) => right.deficitPerSecond - left.deficitPerSecond);
+    const culpritNodeIds = [...new Set(rawCulprits.map((entry) => entry.nodeId))];
+
     const spiral: DeathSpiral = {
       id: machineIds[0]!,
       nodeIds: [...component].sort(),
       machineIds,
+      culprits: rawCulprits,
+      culpritNodeIds: culpritNodeIds.length > 0 ? culpritNodeIds : machineIds,
       edgeIds,
       resourceNames: [...resourceNames].sort(),
       hasExternalSource,
@@ -322,6 +522,69 @@ export function findDeathSpirals(
   const index: DeathSpiralIndex = { byNode, byEdge, spirals };
   cache.set(project, { result, index });
   return index;
+}
+
+function formatDeficitRate(perSecond: number): string {
+  if (perSecond >= 10) return Math.round(perSecond).toString();
+  return perSecond.toFixed(perSecond >= 1 ? 1 : 2);
+}
+
+/**
+ * The card-level dead-loop story: separates the machine causing the deficit
+ * from downstream ring members held at 0% by it.
+ */
+export function describeDeathSpiralForNode(
+  spiral: DeathSpiral,
+  nodeId: string,
+): { title: string; detail: string; fix: string; isCulprit: boolean } {
+  const feeder = spiral.deadFeeders[0];
+  if (feeder) {
+    return {
+      title: "Loop waiting on stopped supplier",
+      detail: `${feeder.name} stopped sending ${feeder.resourceName}, so this loop cannot run.`,
+      fix: `Fix ${feeder.name}: get it running and this loop restarts on its own.`,
+      isCulprit: false,
+    };
+  }
+  const own = spiral.culprits.filter((entry) => entry.nodeId === nodeId);
+  if (own.length > 0) {
+    const primary = own[0]!;
+    const deficitText =
+      primary.deficitPerSecond > RATE_EPSILON
+        ? `${primary.resourceName} loses ${formatDeficitRate(primary.deficitPerSecond)}/s`
+        : `${primary.resourceName} runs short`;
+    if (primary.cause === "external-tap") {
+      return {
+        title: "Loop drained by outside line",
+        detail: `${deficitText} because an outside consumer drains ${primary.resourceName} faster than the loop replaces it.`,
+        fix: `Send ${primary.resourceName} into the loop or reduce what leaves ${primary.machineName}.`,
+        isCulprit: true,
+      };
+    }
+    return {
+      title: spiral.machineIds.length === 1 ? "Self-feeding loop deficit" : "Dead loop cause",
+      detail: `${deficitText} (${formatDeficitRate(primary.producedPerSecond)}/s made vs ${formatDeficitRate(primary.consumedPerSecond)}/s needed).`,
+      fix: spiral.hasExternalSource
+        ? `Increase ${primary.resourceName} supply to ${primary.machineName}.`
+        : `Wire a ${primary.resourceName} source into ${primary.machineName} to cover the shortfall.`,
+      isCulprit: true,
+    };
+  }
+  const primary = spiral.culprits[0];
+  if (primary) {
+    return {
+      title: "Stopped by dead loop",
+      detail: `Loop loses ${primary.resourceName} at ${primary.machineName}, holding all ${spiral.machineIds.length} machines at 0%.`,
+      fix: `Wire ${primary.resourceName} into ${primary.machineName} to restart the loop.`,
+      isCulprit: false,
+    };
+  }
+  return {
+    title: "Recycling deficit",
+    detail: "The recycling loop cannot sustain its required inputs.",
+    fix: "Wire a source into the loop to cover the shortfall.",
+    isCulprit: false,
+  };
 }
 
 /**
@@ -363,20 +626,29 @@ export function describeDeathSpiral(spiral: DeathSpiral): {
     };
   }
 
+  const primary = spiral.culprits[0];
+  const hasDistinctCulprit =
+    Boolean(primary) && spiral.culpritNodeIds.length > 0 && spiral.culpritNodeIds.length < count;
+  const shortCause =
+    count === 1
+      ? `A machine feeds itself and has stopped${primary ? ` (${primary.resourceName} short)` : ""}. Feed it from outside to start it.`
+      : hasDistinctCulprit && primary
+        ? `${count} machines stuck in a loop: ${primary.machineName} runs short on ${primary.resourceName}. Feed it there to start the ring.`
+        : `${count} machines feed each other in a ring and have all stopped. Feed any one of them to start it.`;
+
   return {
     title: count === 1 ? "This loop cannot start itself" : "These machines are stuck in a loop",
     // The board notice is a nudge, not a lecture: name it, size it, and give
     // the one move. Anyone who wants the reasoning hovers a card.
-    short:
-      count === 1
-        ? "A machine feeds itself and has stopped. Feed it from outside to start it."
-        : `${count} machines feed each other in a ring and have all stopped. Feed any one of them to start it.`,
+    short: shortCause,
     what: `${machines} in a ring, passing ${goods} round it. Every one of them sits at 0%.`,
     why: "More leaves the ring than comes back round it, so every lap starts with less than the last one and it winds down to nothing. That happens whether the recipes lose a little each time or something taps the ring for its own use. Nothing outside puts the difference back, and a ring cannot start itself from empty.",
     fix: spiral.externalSourceDry
       ? `The only thing feeding it, ${spiral.externalSourceName ?? "its supplier"}, has stopped too. Get that running and the ring comes back with it.`
       : spiral.hasExternalSource
         ? "What feeds it does not cover the losses. Send more in, or take less out of the ring."
-        : "Wire a source into any machine in the ring, or hang a stocked barrel on one. Anything that puts the shortfall back in each pass will start it.",
+        : hasDistinctCulprit && primary
+          ? `Wire a ${primary.resourceName} source into ${primary.machineName}, or hang a stocked barrel on it. Anything that puts the shortfall back in each pass will start it.`
+          : "Wire a source into any machine in the ring, or hang a stocked barrel on one. Anything that puts the shortfall back in each pass will start it.",
   };
 }

@@ -1,0 +1,222 @@
+name: Update SuSy Datasets
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel to check when version is blank
+        type: choice
+        options:
+          - stable
+          - daily
+          - both
+        default: stable
+      version:
+        description: Specific Supersymmetry tag or branch ref (optional, e.g. 0.1.16.14.1)
+        type: string
+        default: ""
+      force:
+        description: Rebuild even if this version already exists in the GCS manifest
+        type: boolean
+        default: false
+  schedule:
+    # Weekly check for new stable Supersymmetry releases (Wednesdays 10:00 UTC/GMT).
+    - cron: "0 10 * * 3"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: update-susy-datasets
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect new SuSy version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      has_versions: ${{ steps.detect.outputs.has_versions }}
+      matrix: ${{ steps.detect.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Fetch current manifest from GCS
+        env:
+          BUCKET: ${{ vars.GCS_DATASETS_BUCKET || 'susy-planner-datasets-wuzhi01' }}
+        run: |
+          mkdir -p public/datasets/susy
+          gcloud storage cp "gs://$BUCKET/datasets.manifest.json" public/datasets/susy/datasets.manifest.json || true
+
+      - id: detect
+        env:
+          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
+          TARGET_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
+          FORCE_REBUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$TARGET_VERSION" ]; then
+            CLEAN_ID="${TARGET_VERSION#v}"
+            MATRIX=$(CLEAN_ID="$CLEAN_ID" node -e "console.log(JSON.stringify({ include: [{ id: process.env.CLEAN_ID, label: 'SUSY ' + process.env.CLEAN_ID, channel: 'stable', sourceRef: process.env.TARGET_VERSION }] }))")
+            echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+            echo "has_versions=true" >> "$GITHUB_OUTPUT"
+            echo "Manual version selected: $CLEAN_ID"
+            exit 0
+          fi
+
+          if [ "$FORCE_REBUILD" = "true" ]; then
+            rm -f public/datasets/susy/datasets.manifest.json
+          fi
+
+          node tools/dataset-pipeline/scripts/susy/detect-susy-versions.mjs
+
+  build-and-publish:
+    name: Extract & upload (${{ matrix.id }})
+    needs: detect
+    if: needs.detect.outputs.has_versions == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install headless OpenGL and X11 runtime for Minecraft export
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 \
+            libgl1 \
+            libgl1-mesa-dri \
+            libglx-mesa0 \
+            libopenal1 \
+            libx11-6 \
+            libxcursor1 \
+            libxext6 \
+            libxi6 \
+            libxrandr2 \
+            libxrender1 \
+            libxtst6 \
+            libxxf86vm1 \
+            mesa-utils \
+            unzip \
+            xauth \
+            xvfb
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Save existing remote manifest
+        env:
+          BUCKET: ${{ vars.GCS_DATASETS_BUCKET || 'susy-planner-datasets-wuzhi01' }}
+        run: |
+          mkdir -p temp
+          gcloud storage cp "gs://$BUCKET/datasets.manifest.json" temp/remote-manifest.json || true
+
+      - name: Export and normalize SuSy dataset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SUSY_EXPORT_MAX_MEMORY: 5G
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            npm run susy -- \
+              --version "${{ matrix.id }}" \
+              --ref "${{ matrix.sourceRef }}" \
+              --version-label "${{ matrix.label }}" \
+              --force \
+              --interactive false
+
+      - name: Verify generated dataset
+        run: npm run datasets:verify
+
+      - name: Merge manifest with existing GCS versions
+        env:
+          BUILD_ID: ${{ matrix.id }}
+          BUILD_CHANNEL: ${{ matrix.channel }}
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const localPath = "public/datasets/susy/datasets.manifest.json";
+          const remotePath = "temp/remote-manifest.json";
+          const local = JSON.parse(fs.readFileSync(localPath, "utf8"));
+          let remote = { schemaVersion: 1, versions: [] };
+          if (fs.existsSync(remotePath)) {
+            try {
+              remote = JSON.parse(fs.readFileSync(remotePath, "utf8"));
+            } catch {}
+          }
+          const byId = new Map();
+          for (const entry of remote.versions || []) {
+            if (entry?.id) byId.set(entry.id, entry);
+          }
+          for (const entry of local.versions || []) {
+            if (!entry?.id) continue;
+            if (entry.id === process.env.BUILD_ID && process.env.BUILD_CHANNEL) {
+              entry.channel = process.env.BUILD_CHANNEL;
+            }
+            byId.set(entry.id, entry);
+          }
+          const versions = [...byId.values()].sort(
+            (a, b) =>
+              String(b.gtnhVersion || b.id).localeCompare(String(a.gtnhVersion || a.id), undefined, { numeric: true }) ||
+              String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")),
+          );
+          const latestStableVersion = versions.find((v) => v.channel === "stable")?.id;
+          const latestDailyVersion = versions.find((v) => v.channel === "daily")?.id;
+          const merged = {
+            schemaVersion: 1,
+            ...(latestStableVersion ? { latestStableVersion } : {}),
+            ...(latestDailyVersion ? { latestDailyVersion } : {}),
+            versions,
+          };
+          fs.writeFileSync(localPath, `${JSON.stringify(merged, null, 2)}\n`);
+          EOF
+
+      - name: Upload dataset and manifest to GCS
+        env:
+          BUCKET: ${{ vars.GCS_DATASETS_BUCKET || 'susy-planner-datasets-wuzhi01' }}
+        run: |
+          gcloud storage rsync -r "public/datasets/susy/${{ matrix.id }}" "gs://$BUCKET/${{ matrix.id }}"
+          gcloud storage cp --cache-control="no-cache, max-age=0" \
+            "public/datasets/susy/datasets.manifest.json" "gs://$BUCKET/datasets.manifest.json"
+
+      - name: Refresh Cloud Run service so prewarm picks up new dataset
+        if: ${{ vars.CLOUD_RUN_REFRESH != 'false' }}
+        env:
+          SERVICE: ${{ vars.CLOUD_RUN_SERVICE || 'susy-factory-flow' }}
+          REGION: ${{ vars.CLOUD_RUN_REGION || 'europe-west1' }}
+        run: |
+          gcloud run services update "$SERVICE" \
+            --region "$REGION" \
+            --update-env-vars "SUSY_DATASET_SYNCED_AT=$(date -u +%Y%m%dT%H%M%SZ)"

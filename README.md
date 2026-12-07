@@ -66,6 +66,10 @@ docker compose up -d --build
 - `./data` is mounted read-write at `/app/data` for custom recipes and local versions.
 - For hot-reloading development in a container, run `docker compose --profile dev up dev`.
 
+### Automated Cloud Dataset Updates
+
+The [`.github/workflows/update-datasets.yml`](.github/workflows/update-datasets.yml) workflow automatically checks `SymmetricDevs/Supersymmetry` for new releases (weekly on Wednesday at 10:00 GMT/UTC or manually via **Actions -> Update SuSy Datasets**), runs the headless Minecraft/Forge oracle export on GitHub Actions, verifies the output, and syncs the dataset + merged manifest to Google Cloud Storage (`GCS_DATASETS_BUCKET`, defaulting to `susy-planner-datasets-wuzhi01`). Requires GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+
 ## Test
 
 ```bash

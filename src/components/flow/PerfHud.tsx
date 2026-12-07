@@ -19,7 +19,8 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
  *  - stutter tallies (>25ms and >40ms frames) over the last minute
  *  - what is mounted: cards, wires, marching-dash lines
  */
-const PERF_HUD_STORAGE_KEY = "gtnh-factory-flow.perf-hud";
+const PERF_HUD_STORAGE_KEY = "susy-factory-flow.perf-hud";
+const LEGACY_PERF_HUD_STORAGE_KEY = "gtnh-factory-flow.perf-hud";
 
 let perfHudState: boolean | undefined;
 const perfHudListeners = new Set<() => void>();
@@ -30,7 +31,9 @@ export function isPerfHudEnabled(): boolean {
       return false;
     }
     try {
-      perfHudState = window.localStorage.getItem(PERF_HUD_STORAGE_KEY) === "1";
+      perfHudState =
+        (window.localStorage.getItem(PERF_HUD_STORAGE_KEY) ??
+          window.localStorage.getItem(LEGACY_PERF_HUD_STORAGE_KEY)) === "1";
     } catch {
       // Blocked storage never blocks the board.
       perfHudState = false;

@@ -420,7 +420,7 @@ type GlanceLayout = {
   fits: boolean;
   /** The estimated stacks the fit was judged on, keyed by column, and the
    * pairs that collided. Drawn by nothing; this is what
-   * `help-fit-probe.local.mjs` reads off `window.__gtnhHelpGlance` to say
+   * `help-fit-probe.local.mjs` reads off `window.__susyHelpGlance` to say
    * WHY a window fell back to the panel. */
   boxes: (Box & { key: string })[];
   collisions: [string, string][];
@@ -989,7 +989,7 @@ export const BoardHelp = memo(function BoardHelp({ compact }: { compact: boolean
   // resizing the window can switch layouts without remounting this component.
   const glance = !compact && measured ? layoutGlance(measured) : undefined;
   useEffect(() => {
-    (window as unknown as { __gtnhHelpGlance?: unknown }).__gtnhHelpGlance = glance
+    (window as unknown as { __susyHelpGlance?: unknown }).__susyHelpGlance = glance
       ? { vw: measured?.vw, vh: measured?.vh, fits: glance.fits, boxes: glance.boxes, collisions: glance.collisions }
       : undefined;
   }, [glance, measured]);

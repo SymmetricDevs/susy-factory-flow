@@ -93,7 +93,7 @@ describe("public viewing edit boundary", () => {
       recipes: [],
       resources: [],
       datasetVersionId: "viewer-test",
-      gtnhVersion: "2.9",
+      packVersion: "0.2.0.5",
       sourceInfo: { sourceId: "unknown", generatedAt: "2026-09-10" },
       oreDictionary: {},
       recipeMaps: [],

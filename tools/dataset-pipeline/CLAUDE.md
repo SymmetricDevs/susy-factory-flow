@@ -7,8 +7,7 @@ scripts in `scripts/susy/` normalize that into the `RecipeDataset` the app reads
 `build-resource-index.mjs`, `build-recipe-index.mjs` (recipe index, lookup index,
 250-recipe shards), `package-dataset.mjs`.
 
-The former GTNH lane (workflow, export runners, GTNH oracle scripts) has been
-removed; the SuSy lane is the only dataset target.
+The SuSy lane is the only dataset target.
 
 ## Rebuild and publish (by hand, in the repo)
 
@@ -21,19 +20,16 @@ SuSy entry point:
    the export stamps icon filenames, and a run without them broke live search.
 3. Rebuild writes the plain line-oriented `recipes.json`, then indexes, then gzips
    (`recipes.json.gz`) and rebuilds the manifest.
-4. Publish: copy changed artifacts to the server dataset volume, then restart the
+4. Publish: copy changed artifacts to the dataset directory/volume and restart the
    app service; verify the live manifest and the published gzip afterwards.
-
-Only GTNH 2.9 datasets are supported.
 
 Rebuilds must run `normalize-fluid-icon-alpha.mjs` (with `--rename`) after the index
 builds and before publishing, or faint fluids ship invisible. Texture URLs are
 cache-immutable: fix pixels under a NEW filename (`--rename`), and patch whole
 basenames only.
 
-A fresh export is NOT deterministic: crafting, furnace, bee, crop and essentia recipes
-reorder, re-minting ~37,000 ids. When an export only ADDS fields, graft them onto the
-published export and confirm with a shard diff.
+- A fresh export is NOT deterministic: crafting and furnace recipes may reorder across
+  exports, so graft additive fields carefully and verify with a shard diff.
 
 ## Atomic writes and dataset contract
 
@@ -62,10 +58,6 @@ published export and confirm with a shard diff.
   visible; never replace a real slot with a fake label.
 - Every fluid-touching Canner recipe is mirrored into the synthesized "Tank" map
   (`addTankRecipe`, 0 EU, 1 tick, real slots).
-- Extreme Entity Crusher mobs come from the `kubatech-eec-mobs` oracle adapter (drop
-  chances replayed in `eec-drops.mjs`). Sparge Tower rolled outputs and fusion startup
-  EU are per-recipe export fields; `sparge-byproducts.mjs` appends rolled slots AFTER
-  the exported ones so recipe ids stay stable.
 - Faint fluid icons: repair only captures under 20% mean opacity, starting from the
   original PNGs (`normalize-fluid-icon-alpha.mjs`).
 

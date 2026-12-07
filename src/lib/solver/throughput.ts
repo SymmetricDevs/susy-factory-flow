@@ -111,6 +111,26 @@ export function calculateThroughput(
     hiddenNodeIds: [...crossFormEdges.hiddenNodeIds, ...poolTankIds],
   };
   project = crossForm.project;
+  // Batch mode treats any unwired input as a raw material to bring and any
+  // unwired output as a byproduct/product drain, while keeping wired chains
+  // strictly coupled so intermediates pull from upstream recipes.
+  const hiddenBoundaryStorageIds: string[] = [];
+  const hiddenBoundaryEdgeIds: string[] = [];
+  if (project.batchMode && !project.poolMode) {
+    const existingStorageIds = new Set((project.storages ?? []).map((storage) => storage.id));
+    const existingEdgeIds = new Set(project.edges.map((edge) => edge.id));
+    project = closeBoundaries(project, { inputs: "bare", outputs: "bare" });
+    for (const storage of project.storages ?? []) {
+      if (!existingStorageIds.has(storage.id)) {
+        hiddenBoundaryStorageIds.push(storage.id);
+      }
+    }
+    for (const edge of project.edges) {
+      if (!existingEdgeIds.has(edge.id)) {
+        hiddenBoundaryEdgeIds.push(edge.id);
+      }
+    }
+  }
   const recipesById = new Map(project.recipes.map((recipe) => [recipe.id, recipe]));
   const nodes: Record<string, NodeThroughputResult> = {};
   const storages: Record<string, StorageThroughputResult> = {};
@@ -254,7 +274,11 @@ export function calculateThroughput(
       storages,
       projectStorages,
       bottlenecks,
-      crossForm,
+      {
+        ...crossForm,
+        hiddenStorageIds: hiddenBoundaryStorageIds,
+        hiddenEdgeIds: [...crossForm.hiddenEdgeIds, ...hiddenBoundaryEdgeIds],
+      },
       options,
     );
   }
@@ -487,7 +511,7 @@ export function hasAnySolveNumbers(project: FactoryProject): boolean {
         // must not silence the needs-a-number notice.
         storage.drainMode !== "byproduct" &&
         storage.drainMode !== "trash",
-    ) || project.nodes.some((node) => node.enabled && (node.solvePin ?? 0) > 0)
+    ) || (!project.batchMode && project.nodes.some((node) => node.enabled && (node.solvePin ?? 0) > 0))
   );
 }
 
@@ -506,9 +530,10 @@ function finalizeSolveModeResult(
   storages: Record<string, StorageThroughputResult>,
   projectStorages: FactoryStorage[],
   bottlenecks: BottleneckReport[],
-  crossForm: { hiddenNodeIds: string[]; hiddenEdgeIds: string[] },
+  crossForm: { hiddenNodeIds: string[]; hiddenEdgeIds: string[]; hiddenStorageIds?: string[] },
   options: SolverOptions,
 ): ThroughputResult {
+  const batchMode = project.batchMode === true;
   const roles = getStorageRoles(project);
   const targets = projectStorages
     .filter((storage) => {
@@ -524,9 +549,11 @@ function finalizeSolveModeResult(
         exact: mode === "exact", atMost: mode === "at-most" };
     });
 
-  const pins = project.nodes
-    .filter((node) => node.enabled && (node.solvePin ?? 0) > 0)
-    .map((node) => ({ nodeId: node.id, machines: node.solvePin! }));
+  const pins = batchMode
+    ? []
+    : project.nodes
+        .filter((node) => node.enabled && (node.solvePin ?? 0) > 0)
+        .map((node) => ({ nodeId: node.id, machines: node.solvePin! }));
 
   const solved = solveSolveMode(project, nodes, targets, pins, new Set(crossForm.hiddenNodeIds));
   if (solved.pinsInfeasible) {
@@ -540,7 +567,6 @@ function finalizeSolveModeResult(
     });
   }
 
-  const batchMode = project.batchMode === true;
   const countByNode = new Map(project.nodes.map((node) => [node.id, node.machineCount]));
   let totalEuT = 0;
   let batchDurationSeconds = 0;
@@ -638,6 +664,9 @@ function finalizeSolveModeResult(
 
   for (const hiddenId of crossForm.hiddenNodeIds) {
     delete nodes[hiddenId];
+  }
+  for (const hiddenStorageId of crossForm.hiddenStorageIds ?? []) {
+    delete storages[hiddenStorageId];
   }
   for (const hiddenEdgeId of crossForm.hiddenEdgeIds) {
     delete edgeResults[hiddenEdgeId];

@@ -158,28 +158,26 @@ describe("the machine list follows each board card", () => {
 });
 
 describe("power card tiers in the machine list", () => {
-  it("never reads a heat exchanger's pipe tier as a voltage", async () => {
-    // Player crash report, 2026-09-25: an LHE stores `tier: "1"` (its pipe
-    // tier), and the MACHINES panel looked "1" up in the voltage colours.
+  it("keeps tier undefined on multiblock generators without a tier selector", async () => {
     const { buildPowerRecipe } = await import("@/lib/power/power-recipe");
-    const lheSettings = { fluid: "Hot Coolant", intake: "1000", tier: "1" };
+    const gasSettings = { rotor: "tungstensteel", fuel: "gasoline" };
     const turbineSettings = { tier: "EV" };
-    const lhe = buildPowerRecipe("large-heat-exchanger", lheSettings, "r-lhe")!;
+    const lgt = buildPowerRecipe("large-gas-turbine", gasSettings, "r-lgt")!;
     const turbine = buildPowerRecipe("steam-turbine", turbineSettings, "r-turbine")!;
     const p: FactoryProject = {
       schemaVersion: PROJECT_SCHEMA_VERSION,
       id: "power-tiers",
       name: "Power tiers",
       fuelProfiles: [],
-      recipes: [lhe, turbine],
+      recipes: [lgt, turbine],
       edges: [],
       nodes: [
-        { id: "lhe", recipeId: "r-lhe", machineCount: 100, parallel: 1, enabled: true, overclockTier: "EV", position: { x: 0, y: 0 }, machineConfigTiers: lheSettings },
+        { id: "lgt", recipeId: "r-lgt", machineCount: 100, parallel: 1, enabled: true, overclockTier: "EV", position: { x: 0, y: 0 }, machineConfigTiers: gasSettings },
         { id: "turbine", recipeId: "r-turbine", machineCount: 1, parallel: 1, enabled: true, overclockTier: "EV", position: { x: 400, y: 0 }, machineConfigTiers: turbineSettings },
       ],
     };
     const lines = buildMachineList(p, calculateThroughput(p));
-    expect(lines.find((line) => line.nodeId === "lhe")?.tier).toBeUndefined();
+    expect(lines.find((line) => line.nodeId === "lgt")?.tier).toBeUndefined();
     expect(lines.find((line) => line.nodeId === "turbine")?.tier).toBe("EV");
   });
 });

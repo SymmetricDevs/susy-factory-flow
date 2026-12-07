@@ -27,8 +27,8 @@ const UNITS: Record<RateUnit, { multiplier: number; per: string }> = {
   // panel's Inputs/Outputs and the search chips wear it; wires and drawers
   // stay per second. A card's figure is that step's cost; the panel divides
   // the whole board's power by each boundary resource (the chain's embodied
-  // cost). Neither splits a run's energy between its outputs: GTNH has no
-  // honest valuation to split by.
+  // cost). Neither splits a run's energy between its outputs: there is no
+  // canonical valuation to split by.
   eu: { multiplier: 1, per: "s" },
 };
 

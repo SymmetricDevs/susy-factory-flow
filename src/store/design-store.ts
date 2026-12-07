@@ -974,9 +974,9 @@ export function startDesignTabSync(): () => void {
  * restamped; new writes keep it fresh from then on. The same pass, under a
  * second key, stamps the post link and the stat row for the library's tiles.
  */
-const ICON_BACKFILL_KEY = "gtnh-factory-flow.design-summary-icons.v1";
+const ICON_BACKFILL_KEY = "susy-factory-flow.design-summary-icons.v1";
 // v2: the stat row joined the pass.
-const POST_BACKFILL_KEY = "gtnh-factory-flow.design-summary-posts.v2";
+const POST_BACKFILL_KEY = "susy-factory-flow.design-summary-posts.v2";
 
 /**
  * Runs the backfill once the library is hydrated, in the background, and
@@ -1062,7 +1062,9 @@ function readLegacyProject(): FactoryProject | undefined {
   }
 
   try {
-    const stored = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    const stored =
+      window.localStorage.getItem(LOCAL_STORAGE_KEY) ??
+      window.localStorage.getItem("gtnh-factory-flow.project.v2");
     return stored ? parseFactoryProjectJson(stored) : undefined;
   } catch {
     return undefined;

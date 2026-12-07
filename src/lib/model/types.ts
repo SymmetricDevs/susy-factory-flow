@@ -53,7 +53,7 @@ export type MachineTier =
   | "UEV"
   | "UIV"
   | "UMV"
-  | "UXV"
+  | "OpV"
   | "MAX"
   | "DEMO";
 
@@ -173,7 +173,6 @@ export interface RuntimeCalculation {
     | "gregtech-processing-logic"
     | "gregtech-overclock-calculator"
     | "gregtech-recipe-baseline"
-    | "thaumcraft-runtime"
     | "passive-bee"
     | "passive-crop"
     | "synthetic-passive-bootstrap";
@@ -305,7 +304,7 @@ export interface Recipe {
     datasetVersionId?: string;
     recipeMap?: string;
     sourceMod?: string;
-    exporter?: "nesql" | "recex" | "nerd" | "gtnh-oracle" | "unknown";
+    exporter?: "susy-oracle" | "nesql" | "recex" | "nerd" | "gtnh-oracle" | "unknown";
     rawRecipeId?: string;
     sourceIdentifier?: string;
   };

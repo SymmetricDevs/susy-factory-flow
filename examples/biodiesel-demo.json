@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "demo-biodiesel-chain",
-  "name": "GTNH Factory Flow - Biodiesel demo",
+  "name": "SuSy Factory Flow - Biodiesel demo",
   "targetRate": {
     "kind": "fluid",
     "resourceId": "biodiesel",
@@ -25,7 +25,7 @@
           "amount": 1
         }
       ],
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     },
     {
@@ -51,7 +51,7 @@
           "amount": 50
         }
       ],
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     },
     {
@@ -70,7 +70,7 @@
           "amount": 120
         }
       ],
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     },
     {
@@ -103,7 +103,7 @@
           "byproduct": true
         }
       ],
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     },
     {
@@ -136,7 +136,7 @@
         }
       ],
       "programmedCircuit": "demo circuit 1",
-      "notes": "Demo data, not authoritative GTNH data. Oxygen is intentionally left as an external input.",
+      "notes": "Demo data, not authoritative Supersymmetry data. Oxygen is intentionally left as an external input.",
       "isDemo": true
     },
     {
@@ -169,7 +169,7 @@
         }
       ],
       "programmedCircuit": "demo circuit 2",
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     },
     {
@@ -209,7 +209,7 @@
         }
       ],
       "programmedCircuit": "demo circuit 24",
-      "notes": "Demo data, not authoritative GTNH data.",
+      "notes": "Demo data, not authoritative Supersymmetry data.",
       "isDemo": true
     }
   ],
@@ -378,7 +378,7 @@
       "fuelFluidId": "benzene",
       "euPerLiter": 32000,
       "isDemo": true,
-      "notes": "Placeholder demo value, not authoritative GTNH data."
+      "notes": "Placeholder demo value, not authoritative Supersymmetry data."
     },
     {
       "id": "demo-biodiesel",
@@ -386,7 +386,7 @@
       "fuelFluidId": "biodiesel",
       "euPerLiter": 12800,
       "isDemo": true,
-      "notes": "Placeholder demo value, not authoritative GTNH data."
+      "notes": "Placeholder demo value, not authoritative Supersymmetry data."
     },
     {
       "id": "demo-steam",
@@ -394,14 +394,14 @@
       "fuelFluidId": "steam",
       "euPerLiter": 16,
       "isDemo": true,
-      "notes": "Placeholder demo value, not authoritative GTNH data."
+      "notes": "Placeholder demo value, not authoritative Supersymmetry data."
     }
   ],
   "selectedFuelProfileId": "demo-biodiesel",
-  "notes": "Demo data, not authoritative GTNH data. Values are approximate placeholders for validating the MVP workflow.",
+  "notes": "Demo data, not authoritative Supersymmetry data. Values are approximate placeholders for validating the MVP workflow.",
   "metadata": {
     "isDemo": true,
-    "source": "Manual GTNH Factory Flow MVP demo, not an authoritative GTNH dataset.",
+    "source": "Manual SuSy Factory Flow demo, not an authoritative Supersymmetry dataset.",
     "createdAt": "2026-05-19T00:00:00.000Z"
   },
   "storages": [

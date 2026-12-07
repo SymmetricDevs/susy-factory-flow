@@ -1,33 +1,30 @@
 import { getVoltageTierForEuT, getVoltageTierIndex, getVoltageTierMaxEuT } from "@/lib/model/tiers";
 import type { MachineHandler, Recipe } from "@/lib/model/types";
-import startupSnapshot from "./data/fusion-startups.json";
 
-/** GT5U FusionOverclockDescriber, AdvancedFusionOverclockDescriber and
- * GoodGenerator MTELargeFusionComputer1..5. Fusion mark is NOT hatch voltage.
- * Startup charging is omitted from steady-state power, but its exact threshold
- * still gates recipes and controls compact extraPara (strict < boundaries).
+/**
+ * GTCEu Fusion Reactor Mark 1-3 overclocking and startup energy rules.
+ * Fusion mark is NOT hatch voltage for ordinary scaling: Mark 1..3 run at
+ * LuV / ZPM / UV with startup thresholds 160M / 320M / 640M EU and step at
+ * 2x speed / 2x EU/t per mark above the recipe's required mark.
  */
 export const FUSION_MACHINES = [
-  ...[
-    "Fusion Control Computer Mark I",
-    "Fusion Control Computer Mark II",
-    "Fusion Control Computer Mark III",
-    "FusionTech MK IV",
-    "FusionTech MK V",
-  ].map((name, i) => ({ name, mark: i + 1, compact: false })),
-  ...[
-    "Compact Fusion Computer MK-I Prototype",
-    "Compact Fusion Computer MK-II",
-    "Compact Fusion Computer MK-III",
-    "Compact Fusion Computer MK-IV Prototype",
-    "Compact Fusion Computer MK-V",
-  ].map((name, i) => ({ name, mark: i + 1, compact: true })),
+  "Fusion Reactor Computer Mark 1",
+  "Fusion Reactor Computer Mark 2",
+  "Fusion Reactor Computer Mark 3",
+].map((name, i) => ({ name, mark: i + 1 }));
+
+const LEGACY_FUSION_ALIASES = [
+  { name: "Fusion Control Computer Mark I", mark: 1 },
+  { name: "Fusion Control Computer Mark II", mark: 2 },
+  { name: "Fusion Control Computer Mark III", mark: 3 },
 ];
-const TIERS = ["LuV", "ZPM", "UV", "UHV", "UEV"] as const;
-const STARTUP_LIMITS = [160_000_000, 320_000_000, 640_000_000, 5_120_000_000, 20_480_000_000];
+
+const TIERS = ["LuV", "ZPM", "UV"] as const;
+const STARTUP_LIMITS = [160_000_000, 320_000_000, 640_000_000];
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 const MACHINES_BY_NAME = new Map(
-  FUSION_MACHINES.flatMap((machine) => {
+  [...FUSION_MACHINES, ...LEGACY_FUSION_ALIASES].flatMap((machine) => {
     const entry = {
       ...machine,
       tier: TIERS[machine.mark - 1],
@@ -50,6 +47,7 @@ type FusionRecipe = Partial<
     "machineType" | "metadata" | "inputs" | "outputs" | "eut" | "durationTicks" | "source" | "power"
   >
 >;
+
 export function isFusionRecipe(recipe: FusionRecipe): boolean {
   return (
     !recipe.power &&
@@ -59,23 +57,12 @@ export function isFusionRecipe(recipe: FusionRecipe): boolean {
   );
 }
 
-/** Exact recipe fingerprints supply the startup threshold to exports/plans
- * that lack one; display names cannot (helium and several endgame products
- * have distinct recipes). A threshold exported on the recipe always wins.
- * Snapshot provenance lives with the data.
- */
-export function fusionRecipeKey(recipe: FusionRecipe): string {
-  const slots = (entries: Recipe["inputs"] = []) =>
-    entries
-      .map((r) => `${r.kind}:${r.id}@${r.amount}`)
-      .sort()
-      .join(";");
-  return `${slots(recipe.inputs)}|${slots(recipe.outputs)}|${recipe.durationTicks}|${recipe.eut}`;
-}
 export function getFusionStartupEu(recipe: FusionRecipe): number | undefined {
-  const exported = recipe.metadata?.fusionStartupEu;
-  if (typeof exported === "number" && Number.isFinite(exported) && exported >= 0) return exported;
-  return (startupSnapshot.recipes as Record<string, number>)[fusionRecipeKey(recipe)];
+  const exported = recipe.metadata?.fusionStartupEu ?? recipe.metadata?.fusionEuToStart;
+  if (typeof exported === "number" && Number.isFinite(exported) && exported >= 0) {
+    return exported;
+  }
+  return undefined;
 }
 
 export function getFusionRecipeMark(recipe: FusionRecipe): number | undefined {
@@ -83,19 +70,10 @@ export function getFusionRecipeMark(recipe: FusionRecipe): number | undefined {
   if (startup === undefined) return undefined;
   const energyMark = STARTUP_LIMITS.findIndex((limit) => startup <= limit);
   return Math.max(
-    energyMark < 0 ? 6 : energyMark + 1,
+    energyMark < 0 ? 4 : energyMark + 1,
     getVoltageTierIndex(getVoltageTierForEuT(recipe.eut ?? 0)) - 5,
     1,
   );
-}
-
-export function fusionParallels(mark: number, compact: boolean, startup: number): number {
-  if (!compact) return 1;
-  // extraPara uses <, whereas recipe tiering uses <=. Do not merge them.
-  const band = [160_000_000, 320_000_000, 640_000_000, 5_120_000_000].filter(
-    (limit) => startup >= limit,
-  ).length;
-  return 64 * Math.max(1, mark - band);
 }
 
 export function getFusionStats(recipe: FusionRecipe) {
@@ -107,17 +85,13 @@ export function getFusionStats(recipe: FusionRecipe) {
     recipeMark !== undefined &&
     recipeMark <= machine.mark &&
     (startup ?? Infinity) <= machine.startupLimit;
-  const factor = machine.mark < 4 ? 2 : 4;
-  const parallels =
-    startup === undefined ? 1 : fusionParallels(machine.mark, machine.compact, startup);
-  const poolEuT = getVoltageTierMaxEuT(machine.tier) * (machine.compact ? 64 * machine.mark : 1);
+  const factor = 2;
+  const parallels = 1;
+  const poolEuT = getVoltageTierMaxEuT(machine.tier);
   let steps = 0;
   let duration = recipe.durationTicks ?? 1;
   let eut = recipe.eut ?? 0;
-  // ParallelHelper reserves structural parallels before OC. Its voltage is
-  // fixed to the reactor's tier, with compact's fixed amperage for parallels.
-  const budget = Math.min(getVoltageTierMaxEuT(machine.tier), poolEuT / parallels);
-  while (eligible && steps < machine.mark - recipeMark! && eut * factor <= budget) {
+  while (eligible && steps < machine.mark - recipeMark! && eut * factor <= poolEuT) {
     steps++;
     duration /= factor;
     eut *= factor;
@@ -142,9 +116,6 @@ export function normalizeFusionHandler(
 ): MachineHandler {
   const machine = getFusionMachine(handler.machineType);
   if (!machine || !isFusionRecipe(recipe)) return handler;
-  const startup = getFusionStartupEu(recipe);
-  const parallels =
-    startup === undefined ? 1 : fusionParallels(machine.mark, machine.compact, startup);
   return {
     ...handler,
     kind: "multiblock",
@@ -153,31 +124,8 @@ export function normalizeFusionHandler(
     availableTiers: undefined,
     durationTicks: undefined,
     eut: undefined,
-    maxParallel: parallels,
-    perfectOverclock: true,
-    machineConfigControls:
-      parallels > 1
-        ? [
-            {
-              id: "machineParallel",
-              label: "Parallels",
-              minimumKey: String(parallels),
-              defaultKey: String(parallels),
-              tiers: [
-                {
-                  key: String(parallels),
-                  label: `${parallels} Parallels`,
-                  parallelMultiplier: parallels,
-                  resource: {
-                    kind: "item",
-                    id: "factoryflow:machine_config/parallel",
-                    amount: 1,
-                    displayName: `${parallels} Parallels`,
-                  },
-                },
-              ],
-            },
-          ]
-        : [],
+    maxParallel: 1,
+    perfectOverclock: false,
+    machineConfigControls: [],
   };
 }

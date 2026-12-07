@@ -19,17 +19,48 @@ function lcrRecipe(eut: number, minimumTier: string): Recipe {
   } as unknown as Recipe;
 }
 
-/** A GT++ "tier x 4 parallels" multiblock, to watch the parallel ordinal. */
+/** A multiblock with tier-scaled parallels (`parallelPerVoltageTier: 4`), to watch the parallel ordinal. */
 function icbRecipe(): Recipe {
+  const controls = [
+    {
+      id: "machineParallel",
+      label: "Parallels",
+      minimumKey: "scaled",
+      tiers: [
+        {
+          key: "scaled",
+          label: "4 per tier",
+          parallelPerVoltageTier: 4,
+          resource: { kind: "item", id: "x", amount: 1 },
+        },
+      ],
+    },
+  ];
   return {
-    id: "icb-test",
-    name: "ICB test",
-    machineType: "Industrial Chemical Bath",
+    id: "tier-parallel-test",
+    name: "Tier-parallel test",
+    machineType: "Tier Parallel Test Multiblock",
     minimumTier: "LV",
     durationTicks: 200,
     eut: 30,
     inputs: [],
     outputs: [],
+    machineProfile: {
+      machineType: "Tier Parallel Test Multiblock",
+      kind: "multiblock",
+      minimumTier: "LV",
+    },
+    machineConfigControls: controls,
+    machineHandlers: [
+      {
+        id: "tier-parallel",
+        label: "Tier Parallel Test Multiblock",
+        machineType: "Tier Parallel Test Multiblock",
+        kind: "multiblock",
+        minimumTier: "LV",
+        machineConfigControls: controls,
+      },
+    ],
   } as unknown as Recipe;
 }
 

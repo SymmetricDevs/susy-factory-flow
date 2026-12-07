@@ -107,6 +107,7 @@ export function closeBoundaries(
     side: "in" | "out",
     kind: FactoryStorage["kind"],
     resourceId: string,
+    displayName?: string,
   ) => {
     seq += 1;
     let id = `boundary-${side}-${seq}`;
@@ -115,7 +116,13 @@ export function closeBoundaries(
       id = `boundary-${side}-${seq}`;
     }
     storageIds.add(id);
-    storages.push({ id, kind, resourceId, position: positionFor(nodeId, side) });
+    storages.push({
+      id,
+      kind,
+      resourceId,
+      ...(displayName ? { displayName } : {}),
+      position: positionFor(nodeId, side),
+    });
     edges.push({
       id: `boundary-edge-${side}-${seq}`,
       source: side === "in" ? id : nodeId,
@@ -148,7 +155,7 @@ export function closeBoundaries(
       }
       const key = makeResourceKey(input.kind, input.id);
       if (needsDrawer(node.id, "in", key)) {
-        attach(node.id, "in", input.kind as FactoryStorage["kind"], input.id);
+        attach(node.id, "in", input.kind as FactoryStorage["kind"], input.id, input.displayName);
       }
     }
     for (const output of outputs) {
@@ -157,7 +164,7 @@ export function closeBoundaries(
       }
       const key = makeResourceKey(output.kind, output.id);
       if (needsDrawer(node.id, "out", key)) {
-        attach(node.id, "out", output.kind as FactoryStorage["kind"], output.id);
+        attach(node.id, "out", output.kind as FactoryStorage["kind"], output.id, output.displayName);
       }
     }
   }

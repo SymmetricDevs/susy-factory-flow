@@ -5,7 +5,7 @@ import os from "node:os";
 import { writeDatasetFile, readDatasetFile, readLineDelimitedDataset } from "./line-dataset.mjs";
 import { writeDatasetJson } from "../scripts/dataset-json-writer.mjs";
 
-const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "gtnh-lines-"));
+const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "susy-lines-"));
 
 describe("line-dataset round trip", () => {
   it("preserves streamed top-level objects (oreDictionary) through plain and gz writes", async () => {
@@ -21,7 +21,7 @@ describe("line-dataset round trip", () => {
         { id: "r1", kind: "machine", inputs: [{ kind: "item", id: "iron" }] },
         { id: "r2", kind: "machine" },
       ],
-      sourceInfo: { exporter: "gtnh-oracle", version: 2 },
+      sourceInfo: { exporter: "susy-oracle", version: 2 },
       bigObject: big,
       generatedAt: "2026-01-01T00:00:00.000Z",
     };

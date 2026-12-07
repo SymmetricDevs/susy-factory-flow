@@ -41,18 +41,18 @@ try {
   const url = process.env.AUDIT_URL ?? 'http://localhost:3000';
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate(([p, tuning]) => {
-    localStorage.setItem('gtnh-factory-flow.project.v2', JSON.stringify(p));
+    localStorage.setItem('susy-factory-flow.project.v2', JSON.stringify(p));
     // AUDIT_TUNING: a JSON patch of router dials to test a device's setting.
-    if (tuning) localStorage.setItem('gtnh-factory-flow.router-tuning.v1', tuning);
-    sessionStorage.setItem('gtnh-factory-flow-welcome-left', '1');
+    if (tuning) localStorage.setItem('susy-factory-flow.router-tuning.v1', tuning);
+    sessionStorage.setItem('susy-factory-flow-welcome-left', '1');
   }, [plan, process.env.AUDIT_TUNING ?? null]);
   await page.reload({ waitUntil: 'load' });
   // Wait for matching inputs and ALL installed paths, not a guessed delay
   // or a fresh call to solveGridRoutes with potentially different settings.
   const settled = async () => {
     await page.waitForFunction(() => {
-      const cap = window.__gtnhRouteSolve, shown = window.__gtnhReadDisplayedRoutes?.();
-      if (!cap || !shown || !window.__gtnhFlow) return false;
+      const cap = window.__susyRouteSolve, shown = window.__susyReadDisplayedRoutes?.();
+      if (!cap || !shown || !window.__susyFlow) return false;
       const ids = new Set(shown.routes.map((r) => r.edgeId));
       return cap.signature === shown.signature && shown.signature === shown.wantedSignature &&
         shown.routes.length === cap.requests.length &&
@@ -64,7 +64,7 @@ try {
     let previous, stableSince = Date.now();
     const deadline = Date.now() + 180000;
     while (Date.now() < deadline) {
-      const snapshot = await page.evaluate(() => ({ input: window.__gtnhRouteSolve, displayed: window.__gtnhReadDisplayedRoutes(), nodes: window.__gtnhFlow.getNodes(), judgeInput: window.__gtnhArrangeJudgeInput ?? null, arrangeInput: window.__gtnhArrangeInput ?? null }));
+      const snapshot = await page.evaluate(() => ({ input: window.__susyRouteSolve, displayed: window.__susyReadDisplayedRoutes(), nodes: window.__susyFlow.getNodes(), judgeInput: window.__susyArrangeJudgeInput ?? null, arrangeInput: window.__susyArrangeInput ?? null }));
       const key = JSON.stringify(snapshot);
       const ids = new Set(snapshot.displayed.routes.map((r) => r.edgeId));
       const complete = snapshot.displayed.routes.length === snapshot.input.requests.length &&

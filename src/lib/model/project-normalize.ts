@@ -87,7 +87,7 @@ export function normalizeLoadedProject(project: FactoryProject): FactoryProject 
                     // slot and lose its fuel wire to the cross-form drop.
                     resynthesizePowerRecipes(
                       normalizeProjectFuelProfiles(
-                        normalizeFullFarms(renameOpvTier(adoptSetupRules(requireSolveForPool(project)))),
+                        normalizeFullFarms(renameLegacyUxvTier(adoptSetupRules(requireSolveForPool(project)))),
                       ),
                     ),
                   ),
@@ -218,18 +218,23 @@ function adoptSetupRules(project: FactoryProject): FactoryProject {
 }
 
 /**
- * Legacy plans may name the 536M EU/t tier "OpV" (a GTCEu name; GTNH calls it
- * UXV). An unrecognised name would drop those machines to their recipe's
- * default voltage and desync every tier dropdown, so it is renamed.
+ * Legacy plans may name the 536M EU/t tier "UXV"; normalize it to GTCEu's
+ * canonical "OpV" name so tier selectors and hatches stay in sync.
  */
-function renameOpvTier(project: FactoryProject): FactoryProject {
+function renameLegacyUxvTier(project: FactoryProject): FactoryProject {
   let changed = false;
   const nodes = project.nodes.map((node) => {
-    if (node.overclockTier !== "OpV") {
+    const legacyOverclock = (node.overclockTier as string) === "UXV";
+    const legacyHatch = (node.hatchVoltageTier as string | undefined) === "UXV";
+    if (!legacyOverclock && !legacyHatch) {
       return node;
     }
     changed = true;
-    return { ...node, overclockTier: "UXV" as const };
+    return {
+      ...node,
+      overclockTier: legacyOverclock ? ("OpV" as const) : node.overclockTier,
+      hatchVoltageTier: legacyHatch ? ("OpV" as const) : node.hatchVoltageTier,
+    };
   });
   return changed ? { ...project, nodes } : project;
 }

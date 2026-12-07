@@ -36,6 +36,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 import {
   DEFAULT_UI_SCALE_PERCENT,
   PHONE_MEDIA_QUERY,
@@ -73,7 +74,11 @@ export function getStoredUiScalePercent(): number {
     return DEFAULT_UI_SCALE_PERCENT;
   }
   try {
-    const raw = window.localStorage.getItem(UI_SCALE_STORAGE_KEY);
+    const raw = readMigratedStorageItem(
+      window.localStorage,
+      UI_SCALE_STORAGE_KEY,
+      "gtnh-factory-flow.ui-scale.v1",
+    );
     if (raw === null) {
       return DEFAULT_UI_SCALE_PERCENT;
     }

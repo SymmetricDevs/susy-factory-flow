@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   writeWorkspaceView({ ...DEFAULT_WORKSPACE_VIEW });
   useFactoryStore.setState({ isReadOnly: false, checklistMode: false, dataset: {
-    schemaVersion: 1, datasetVersionId: "special", gtnhVersion: "2.9", generatedAt: "fixed",
+    schemaVersion: 1, datasetVersionId: "special", packVersion: "0.2.0.5", generatedAt: "fixed",
     sourceInfo: { sourceId: "unknown", generatedAt: "fixed" }, resources: [], recipes: [], oreDictionary: {}, recipeMaps: [],
     recipeMapIcons: [{ recipeMap: "Crop Farm", resource: { kind: "item", id: "oak", displayName: "Oak Bonsai Seeds" } },
       { recipeMap: "Bee Produce", resource: { kind: "item", id: "bee", displayName: "Bee specimen" } }],

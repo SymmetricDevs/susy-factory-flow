@@ -21,11 +21,11 @@ describe("remote dataset selection", () => {
 function datasetVersion(id: string, channel: "stable" | "daily") {
   return {
     id,
-    gtnhVersion: id,
+    packVersion: id,
     channel,
     publishedAt: "2026-05-20T00:00:00.000Z",
-    manifestPath: "/datasets/gtnh/datasets.manifest.json",
-    recipeDatasetPath: `/datasets/gtnh/${id}/recipes.json.gz`,
+    manifestPath: "/datasets/susy/datasets.manifest.json",
+    recipeDatasetPath: `/datasets/susy/${id}/recipes.json.gz`,
     sourceInfo: {
       sourceId: "recex" as const,
       generatedAt: "2026-05-20T00:00:00.000Z",

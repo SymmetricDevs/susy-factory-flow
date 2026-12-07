@@ -136,7 +136,7 @@ export function getAlternativeCycleFaces(resource: CycleResource): AlternativeCy
 
   // A placeholder is never a real item you could hold, so it is not one of its
   // own faces: NEI shows only the concrete members. This covers ore dictionary
-  // entries and GTNH's "Any LV Circuit" style stand-ins alike. A concrete
+  // entries and "Any LV Circuit" style stand-ins alike. A concrete
   // resource that merely has substitutes stays in its own rotation.
   const faces = isVirtualChoiceResource(resource)
     ? sameKind

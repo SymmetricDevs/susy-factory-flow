@@ -177,19 +177,19 @@ describe("per-card hatch input", () => {
         { id: "single", label: "Forge Hammer", machineType: "Forge Hammer", minimumTier: "LV", kind: "single" },
         {
           id: "multi",
-          label: "Industrial Sledgehammer",
-          machineType: "Industrial Sledgehammer",
+          label: "Ball Mill",
+          machineType: "Ball Mill",
           minimumTier: "LV",
           kind: "multiblock",
         },
       ],
     });
-    // The report: an EV Forge Hammer switched over came up 63A EV.
+    // An EV Forge Hammer switched directly without carryMachineVoltage gets 24A EV for 32x1536 EU/t.
     const r = hammer(1536);
     const single = node({ recipeId: r.id, machineHandlerId: "single", overclockTier: "EV" });
     expect(
       normalizeHatchInput(r, { ...single, machineHandlerId: "multi", overclockTier: "LV" }),
-    ).toMatchObject({ hatchVoltageTier: "EV", hatchAmps: 63 });
+    ).toMatchObject({ hatchVoltageTier: "EV", hatchAmps: 24 });
     const patch = carryMachineVoltage(
       { recipe: r, node: single },
       { recipe: r, machineHandlerId: "multi" },

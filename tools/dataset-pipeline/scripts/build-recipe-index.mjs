@@ -14,7 +14,7 @@ if (!datasetPath || !datasetOutDir) {
 // 250 keeps a shard cache miss at ~10ms of JSON.parse on the server; 5000
 // made each miss a 55MB parse that blocked every other request for seconds.
 // Compression barely cares (recipes share vocabulary within 250 fine).
-const shardSize = positiveIntEnv("GTNH_RECIPE_SHARD_SIZE", 250);
+const shardSize = positiveIntEnv("SUSY_RECIPE_SHARD_SIZE", 250);
 const dataset = await readDatasetFile(datasetPath);
 const versionId = dataset.datasetVersionId;
 const shardDir = path.join(datasetOutDir, "recipes-shards");
@@ -68,7 +68,7 @@ try {
 const recipeIndex = {
   schemaVersion: 1,
   datasetVersionId: versionId,
-  gtnhVersion: dataset.gtnhVersion,
+  packVersion: dataset.packVersion ?? dataset.gtnhVersion,
   sourceInfo: dataset.sourceInfo,
   recipeMaps: dataset.recipeMaps ?? [],
   generatedAt: dataset.generatedAt,
@@ -85,7 +85,7 @@ const recipeLookupIndex = buildRecipeLookupIndex(dataset.recipes, recipeIndex, r
 const resourceCatalog = {
   schemaVersion: 1,
   datasetVersionId: versionId,
-  gtnhVersion: dataset.gtnhVersion,
+  packVersion: dataset.packVersion ?? dataset.gtnhVersion,
   sourceInfo: dataset.sourceInfo,
   resources: dataset.resources ?? [],
   resourceIndex: dataset.resourceIndex ?? [],

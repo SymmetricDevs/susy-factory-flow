@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gtnhFuelProfiles } from "@/lib/model/fuels";
+import { DEFAULT_FUEL_PROFILE_ID, susyFuelProfiles } from "@/lib/model/fuels";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject } from "@/lib/model/types";
 import { calculateThroughput } from "./throughput";
 import { closeBoundaries } from "./close-boundaries";
@@ -53,8 +53,8 @@ describe("calculateThroughput", () => {
         },
       ],
       edges: [],
-      fuelProfiles: gtnhFuelProfiles,
-      selectedFuelProfileId: "biodiesel",
+      fuelProfiles: susyFuelProfiles,
+      selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
     };
 
     const result = solveClosed(project);
@@ -69,10 +69,10 @@ describe("calculateThroughput", () => {
     expect(node.utilization).toBeCloseTo(2);
     expect(node.theoreticalMachinesRequired).toBeCloseTo(6);
     expect(result.externalInputs[0]?.resourceId).toBe("ore");
-    expect(result.fuelEstimate?.fuelPerSecond).toBeCloseTo(0.28125);
+    expect(result.fuelEstimate?.fuelPerSecond).toBeCloseTo(3600 / 950);
   });
 
-  it("prefers GTNH runtime calculation variants over local overclock formulas", () => {
+  it("prefers runtime calculation variants over local overclock formulas", () => {
     const project: FactoryProject = {
       schemaVersion: PROJECT_SCHEMA_VERSION,
       id: "runtime-oracle-project",
@@ -428,7 +428,7 @@ describe("calculateThroughput", () => {
           id: "chemical-plant-recipe",
           name: "Chemical Plant",
           machineType: "Chemical Plant",
-          minimumTier: "EV",
+          minimumTier: "HV",
           durationTicks: 20,
           eut: 480,
           inputs: [
@@ -444,7 +444,7 @@ describe("calculateThroughput", () => {
           recipeId: "chemical-plant-recipe",
           machineCount: 1,
           parallel: 1,
-          overclockTier: "EV",
+          overclockTier: "HV",
           enabled: true,
           position: { x: 0, y: 0 },
         },

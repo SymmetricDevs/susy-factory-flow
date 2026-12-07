@@ -28,15 +28,19 @@
  *   should play first and mutate in a later task.
  */
 
-const KEY = "gtnh-factory-flow.board-sounds.v1";
-const VOLUME_KEY = "gtnh-factory-flow.board-sounds-volume.v1";
+import { readMigratedStorageItem } from "./storage-migration";
+
+const KEY = "susy-factory-flow.board-sounds.v1";
+const LEGACY_KEY = "gtnh-factory-flow.board-sounds.v1";
+const VOLUME_KEY = "susy-factory-flow.board-sounds-volume.v1";
+const LEGACY_VOLUME_KEY = "gtnh-factory-flow.board-sounds-volume.v1";
 
 /** The default master volume; the settings slider works in this scale. */
 export const DEFAULT_BOARD_SOUND_VOLUME = 0.5;
 
 export function areBoardSoundsEnabled(): boolean {
   try {
-    return window.localStorage.getItem(KEY) !== "off";
+    return readMigratedStorageItem(window.localStorage, KEY, LEGACY_KEY) !== "off";
   } catch {
     return true;
   }
@@ -57,7 +61,7 @@ export function setBoardSoundsEnabled(enabled: boolean): void {
 /** Master volume, 0..1. Applied live: a slider drag is audible immediately. */
 export function getBoardSoundVolume(): number {
   try {
-    const raw = window.localStorage.getItem(VOLUME_KEY);
+    const raw = readMigratedStorageItem(window.localStorage, VOLUME_KEY, LEGACY_VOLUME_KEY);
     if (raw === null) {
       return DEFAULT_BOARD_SOUND_VOLUME;
     }

@@ -232,7 +232,11 @@ export function renderEntryHoverCard(entry: {
         <span>{entry.cardCount} cards</span>
         <span>{entry.machineCount} machines</span>
         {entry.tier ? <TierBadge tier={entry.tier} /> : null}
-        {entry.gameVersion ? <span className="ml-auto shrink-0 truncate">GTNH {entry.gameVersion}</span> : null}
+        {entry.gameVersion ? (
+          <span className="ml-auto shrink-0 truncate">
+            {entry.gameVersion.startsWith("SUSY") ? entry.gameVersion : `SUSY ${entry.gameVersion}`}
+          </span>
+        ) : null}
       </div>
       {entry.description ? (
         <p className="mt-1.5 max-h-28 overflow-hidden whitespace-pre-wrap text-[11px] leading-4 text-slate-300">

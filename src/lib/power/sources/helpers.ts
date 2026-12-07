@@ -1,68 +1,41 @@
-import { powerPlannerData } from "../planner-data";
+import { getVoltageTierMaxEuT, resolveVoltageTier } from "@/lib/model/tiers";
 import type { PowerFlowLine, PowerSelectOption, PowerStatLine } from "../types";
 
-export function liters(name: string, perSecond: number): PowerFlowLine {
-  return { name, perSecond, unit: "L" };
+export function liters(name: string, ratePerTick: number): PowerFlowLine {
+  return { name, perSecond: ratePerTick * 20, unit: "L" };
 }
 
-export function items(name: string, perSecond: number): PowerFlowLine {
-  return { name, perSecond, unit: "item" };
+export function items(name: string, ratePerTick: number): PowerFlowLine {
+  return { name, perSecond: ratePerTick * 20, unit: "item" };
 }
 
 export function stat(label: string, value: string): PowerStatLine {
   return { label, value };
 }
 
-const NUMBER_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
+/** Compact rate formatting that drops noise decimals without hiding real precision. */
 export function formatAmount(value: number): string {
-  if (!Number.isFinite(value)) {
-    return "-";
-  }
-  if (Math.abs(value) >= 1_000_000_000) {
-    return `${NUMBER_FORMAT.format(value / 1_000_000_000)}G`;
-  }
-  if (Math.abs(value) >= 1_000_000) {
-    return `${NUMBER_FORMAT.format(value / 1_000_000)}M`;
-  }
-  return NUMBER_FORMAT.format(value);
+  const abs = Math.abs(value);
+  if (abs === 0) return "0";
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
+  if (abs >= 100) return value.toFixed(1).replace(/\.0$/, "");
+  if (abs >= 1) return value.toFixed(2).replace(/\.?0+$/, "");
+  if (abs >= 0.01) return value.toFixed(3).replace(/0+$/, "");
+  return value.toFixed(4).replace(/0+$/, "");
 }
 
 export function percent(value: number): string {
-  return `${NUMBER_FORMAT.format(value * 100)}%`;
+  return `${formatAmount(value * 100)}%`;
 }
 
-/** Voltage and per-amp packet loss for a tier name, from the workbook's own ladder. */
-export function tierPower(tier: string): { voltage: number; ampLoss: number } {
-  const entry = powerPlannerData.singleblockTiers.find((row) => row.tier === tier);
-  return entry ? { voltage: entry.voltage, ampLoss: entry.ampLoss } : { voltage: 32, ampLoss: 1 };
+/** Singleblock GTCEu generator output: exact voltage of its tier in EU/t. */
+export function tierPower(tier: string): number {
+  return getVoltageTierMaxEuT(resolveVoltageTier(tier, "LV"));
 }
 
-/** Tier options for a singleblock family: the tiers its efficiency ladder covers. */
-export function familyTierOptions(family: string): {
-  options: PowerSelectOption[];
-  efficiencyFor(tier: string): number;
-} {
-  const ladder = powerPlannerData.singleblockEfficiency[family] ?? [];
-  const options = powerPlannerData.singleblockTiers
-    .map((row, index) => ({ row, index }))
-    .filter(({ index }) => typeof ladder[index] === "number")
-    .map(({ row }) => ({ key: row.tier, label: row.tier }));
-  return {
-    options,
-    efficiencyFor(tier) {
-      const index = powerPlannerData.singleblockTiers.findIndex((row) => row.tier === tier);
-      const value = ladder[index];
-      return typeof value === "number" ? value : 1;
-    },
-  };
-}
-
-/** Rotor lifespan in whole hours, from seconds. */
-export function lifespanHours(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "-";
-  }
-  const hours = seconds / 3600;
-  return hours >= 100 ? `${Math.round(hours)}h` : `${NUMBER_FORMAT.format(hours)}h`;
+export function tierOptions(tiers: readonly string[]): PowerSelectOption[] {
+  return tiers.map((tier) => ({
+    key: tier,
+    label: `${tier} (${formatAmount(tierPower(tier))} EU/t)`,
+  }));
 }

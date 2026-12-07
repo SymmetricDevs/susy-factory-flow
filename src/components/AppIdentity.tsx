@@ -38,7 +38,7 @@ export function AppIdentity({ onLoadDatasetVersion }: AppIdentityProps) {
         {versions.length ? (
           versions.map((version) => (
             <option key={version.id} value={version.id}>
-              {version.gtnhVersion} ({version.channel})
+              {version.packVersion} ({version.channel})
             </option>
           ))
         ) : (

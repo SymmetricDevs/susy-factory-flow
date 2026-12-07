@@ -89,7 +89,9 @@ export function describePlanRow(row: PlanRow): string {
     parts.push(`Makes ${nameList(row.outputs)}.`);
   }
   if (row.game_version) {
-    parts.push(`GTNH ${row.game_version}.`);
+    parts.push(
+      row.game_version.startsWith("SUSY") ? `${row.game_version}.` : `SUSY ${row.game_version}.`,
+    );
   }
   return parts.join(" ");
 }

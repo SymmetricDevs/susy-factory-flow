@@ -22,8 +22,7 @@ import java.util.Map;
 
 /**
  * Renders a FluidStack exactly as HEI draws it (HEI's FluidStackRenderer) into
- * an offscreen framebuffer and exports a PNG. Mirrors the GTNH oracle fluid
- * renderer, adapted to Forge 1.12.2 and HEI.
+ * an offscreen framebuffer and exports a PNG for Forge 1.12.2.
  */
 public final class ClientFluidStackIconRenderer {
 

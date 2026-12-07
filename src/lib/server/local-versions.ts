@@ -63,7 +63,7 @@ async function listLocalVersions(): Promise<Array<DatasetVersion & { local: true
     const metadata = await readLocalMetadata(entry.name);
     versions.push({
       id: entry.name,
-      gtnhVersion: metadata.versionLabel ?? entry.name,
+      packVersion: metadata.versionLabel ?? entry.name,
       channel: "experimental" as const,
       publishedAt: metadata.createdAt ?? new Date(0).toISOString(),
       manifestPath: "",

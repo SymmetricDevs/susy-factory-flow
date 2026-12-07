@@ -67,7 +67,7 @@ export function getCommunityDb(): SupabaseClient {
 export function makeActorKey(request: Request, deviceId?: string): string {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
-  const salt = process.env.COMMUNITY_HASH_SALT ?? "gtnh-factory-hub";
+  const salt = process.env.COMMUNITY_HASH_SALT ?? "susy-factory-hub";
   return createHash("sha256")
     .update(`${salt}:${ip}:${deviceId ?? ""}`)
     .digest("hex")
@@ -84,7 +84,7 @@ export function makeActorKey(request: Request, deviceId?: string): string {
  */
 export async function makeVoterKey(request: Request, deviceId: string): Promise<string> {
   const user = await getSessionUser(request);
-  const salt = process.env.COMMUNITY_HASH_SALT ?? "gtnh-factory-hub";
+  const salt = process.env.COMMUNITY_HASH_SALT ?? "susy-factory-hub";
   const identity = user ? `user:${user.id}` : `device:${deviceId}`;
   return createHash("sha256").update(`${salt}:${identity}`).digest("hex").slice(0, 32);
 }
@@ -94,11 +94,12 @@ export async function makeVoterKey(request: Request, deviceId: string): Promise<
 // session cookie. No email, no reset flow — this is a hobby community site.
 // ---------------------------------------------------------------------------
 
-export const SESSION_COOKIE = "gtnh_session";
+export const SESSION_COOKIE = "susy_session";
+const LEGACY_SESSION_COOKIE = "gtnh_session";
 const SESSION_DAYS = 180;
 
 function authSecret(): string {
-  return process.env.COMMUNITY_HASH_SALT ?? "gtnh-factory-hub";
+  return process.env.COMMUNITY_HASH_SALT ?? "susy-factory-hub";
 }
 
 export function hashPassword(password: string): string {
@@ -139,7 +140,9 @@ export interface SessionUser {
 /** Verifies the session cookie and loads the user, or returns undefined. */
 export async function getSessionUser(request: Request): Promise<SessionUser | undefined> {
   const cookies = request.headers.get("cookie") ?? "";
-  const match = cookies.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+  const match =
+    cookies.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`)) ??
+    cookies.match(new RegExp(`(?:^|;\\s*)${LEGACY_SESSION_COOKIE}=([^;]+)`));
   if (!match) {
     return undefined;
   }
@@ -151,7 +154,11 @@ export async function getSessionUser(request: Request): Promise<SessionUser | un
 
   const payload = `${userId}.${expires}`;
   const expected = createHmac("sha256", authSecret()).update(payload).digest("hex");
-  if (signature !== expected || Number(expires) < Date.now()) {
+  const legacyExpected =
+    !process.env.COMMUNITY_HASH_SALT
+      ? createHmac("sha256", "gtnh-factory-hub").update(payload).digest("hex")
+      : undefined;
+  if ((signature !== expected && signature !== legacyExpected) || Number(expires) < Date.now()) {
     return undefined;
   }
 

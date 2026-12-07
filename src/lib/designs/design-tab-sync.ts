@@ -13,7 +13,7 @@ import { randomUUID } from "@/lib/random-id";
  * other tabs current so the guard rarely has to act.
  */
 
-const CHANNEL_NAME = "gtnh-factory-flow.designs";
+const CHANNEL_NAME = "susy-factory-flow.designs";
 
 /** This browser tab, so it can ignore its own announcements. */
 export const THIS_TAB_ID = randomUUID();

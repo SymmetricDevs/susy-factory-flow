@@ -112,8 +112,8 @@ describe("machine tooltip counts and effective statistics", () => {
     expect(view.rows).toContainEqual({ label: "Time per operation", value: `${stats.durationTicks / 20} s` });
   });
   it("uses curated multiblock stats even when exported handler values disagree", () => {
-    const multi: Recipe = { ...recipe, machineType: "Volcanus", durationTicks: 200, eut: 120,
-      machineHandlers: [{ id: "volcanus", label: "Volcanus", machineType: "Volcanus", minimumTier: "LV", kind: "multiblock", durationTicks: 9999, eut: 9999 }] };
+    const multi: Recipe = { ...recipe, machineType: "Pyrolyse Oven", durationTicks: 200, eut: 120,
+      machineHandlers: [{ id: "pyrolyse-oven", label: "Pyrolyse Oven", machineType: "Pyrolyse Oven", minimumTier: "LV", kind: "multiblock", durationTicks: 9999, eut: 9999 }] };
     const handler = multi.machineHandlers![0]!;
     const view = buildMachineTooltip(multi, handler, { ...node, machineHandlerId: handler.id }, "build");
     const power = getNodePowerReport(multi, { ...node, machineHandlerId: handler.id });

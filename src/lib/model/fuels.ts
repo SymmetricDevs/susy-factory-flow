@@ -41,32 +41,7 @@ export const susyFuelProfiles: FuelProfile[] = [
   { id: "liquid_natural_gas", name: "LNG", fuelFluidId: "liquid_natural_gas", euPerLiter: 4640, notes: "SUSY Thermodynamics.groovy." },
 ];
 
-/** Upstream GTNH profiles, kept dormant so old exported plans still parse. */
-export const gtnhFuelProfiles: FuelProfile[] = [
-  {
-    id: "benzene",
-    name: "Benzene",
-    fuelFluidId: "benzene",
-    euPerLiter: 32000,
-    notes: "GTNH generator fuel value.",
-  },
-  {
-    id: "biodiesel",
-    name: "Biodiesel",
-    fuelFluidId: "biodiesel",
-    euPerLiter: 12800,
-    notes: "GTNH generator fuel value.",
-  },
-  {
-    id: "steam",
-    name: "Steam",
-    fuelFluidId: "steam",
-    euPerLiter: 16,
-    notes: "GTNH steam turbine value.",
-  },
-];
-
-/** Plans authored on upstream carry these ids; map them onto SUSY fluids. */
+/** Legacy plan fuel ids map onto canonical SUSY fuels. */
 export const legacyFuelProfileIds: Record<string, string> = {
   "demo-benzene": "gasoline",
   benzene: "gasoline",

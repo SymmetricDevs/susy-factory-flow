@@ -110,7 +110,7 @@ export function SharePlanDialog({ onClose }: { onClose: () => void }) {
       const payload = {
         name,
         description,
-        gameVersion: datasetVersion?.gtnhVersion ?? "",
+        gameVersion: datasetVersion?.packVersion ?? "",
         datasetVersionId: selectedDatasetVersionId ?? "",
         // The author's workspace view (board and resource panel arrangement)
         // is shared with the plan. Captured at share time rather than stored
@@ -310,7 +310,11 @@ export function SharePlanDialog({ onClose }: { onClose: () => void }) {
                 <span className="ml-auto text-fg-muted">
                   Game version:{" "}
                   <span className="text-fg-subtle">
-                    {datasetVersion?.gtnhVersion ? `SUSY ${datasetVersion.gtnhVersion}` : "unknown"}
+                    {datasetVersion?.packVersion
+                      ? datasetVersion.packVersion.startsWith("SUSY")
+                        ? datasetVersion.packVersion
+                        : `SUSY ${datasetVersion.packVersion}`
+                      : "unknown"}
                   </span>
                 </span>
               </div>

@@ -1,7 +1,7 @@
 import type { ResourceAmount } from "./model/types";
 import { resourceAmountSchema } from "./model/schemas";
 
-export const RESOURCE_DRAG_TYPE = "application/x-gtnh-resource";
+export const RESOURCE_DRAG_TYPE = "application/x-susy-resource";
 
 export function writeResourceDrag(transfer: DataTransfer, resource: ResourceAmount) {
   transfer.effectAllowed = "copy";

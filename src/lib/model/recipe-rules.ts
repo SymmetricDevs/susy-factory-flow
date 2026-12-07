@@ -156,10 +156,13 @@ function steamSingleblockDurationTicks(
   recipe: Pick<Recipe, "machineType" | "source" | "durationTicks">,
   handler: MachineHandler,
 ): number | undefined {
-  if (handler.kind === "multiblock" || !isSteamMachineHandler(handler)) {
+  if (!isSteamMachineHandler(handler)) {
     return undefined;
   }
   const base = isSmeltingRecipeMap(recipe) ? GT_FURNACE_RECIPE_TICKS : recipe.durationTicks;
+  if (handler.kind === "multiblock") {
+    return isSmeltingRecipeMap(recipe) ? base : undefined;
+  }
   return isHighPressureSteamHandler(handler) ? base : base * 2;
 }
 
@@ -333,7 +336,12 @@ export function getAdjacentMachineConfigTier(
   return control.tiers[nextIndex]?.key ?? control.current.key;
 }
 
-export function getRecipeSpecialValue(recipe: Pick<Recipe, "nei">): number | undefined {
+export function getRecipeSpecialValue(
+  recipe: Pick<Recipe, "nei" | "specialValue">,
+): number | undefined {
+  if (typeof recipe.specialValue === "number" && Number.isFinite(recipe.specialValue)) {
+    return recipe.specialValue;
+  }
   for (const entry of recipe.nei?.additionalInfo ?? []) {
     const match = /special\s+value\s*:\s*(-?\d+)/i.exec(entry);
     if (match) {

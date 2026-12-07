@@ -630,7 +630,7 @@ export interface BoardTimelapseSnapshot {
 /** The speeds the menu offers. 1 is the scripted pace. */
 export const BOARD_TIMELAPSE_SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
 
-const TIMELAPSE_SPEED_KEY = "gtnh-factory-flow.dev.timelapse-speed";
+const TIMELAPSE_SPEED_KEY = "susy-factory-flow.dev.timelapse-speed";
 
 let timelapseSpeed = readStoredTimelapseSpeed();
 
@@ -658,7 +658,7 @@ export function getBoardTimelapseSpeed(): number {
  * 0.5 plays the shuffle voices as authored; the dial reaches double that,
  * and 0 skips scheduling entirely.
  */
-const TIMELAPSE_VOLUME_KEY = "gtnh-factory-flow.dev.timelapse-volume";
+const TIMELAPSE_VOLUME_KEY = "susy-factory-flow.dev.timelapse-volume";
 const DEFAULT_TIMELAPSE_VOLUME = 0.5;
 
 let timelapseVolume = readStoredTimelapseVolume();
@@ -700,7 +700,7 @@ export function setBoardTimelapseVolume(volume: number): void {
  * lazier. Its own dial because it is taste separate from beat speed - a
  * slow build can still want quick cuts, and the other way round.
  */
-const TIMELAPSE_CAMERA_PACE_KEY = "gtnh-factory-flow.dev.timelapse-camera-pace";
+const TIMELAPSE_CAMERA_PACE_KEY = "susy-factory-flow.dev.timelapse-camera-pace";
 export const TIMELAPSE_CAMERA_PACE_MIN = 0.05;
 export const TIMELAPSE_CAMERA_PACE_MAX = 6;
 
@@ -749,7 +749,7 @@ export function setBoardTimelapseCameraPace(pace: number): void {
  * number: a beat that drew wires holds until the ink is dry before the
  * next thing happens.
  */
-const TIMELAPSE_WIRE_DRAW_KEY = "gtnh-factory-flow.dev.timelapse-wire-draw";
+const TIMELAPSE_WIRE_DRAW_KEY = "susy-factory-flow.dev.timelapse-wire-draw";
 export const TIMELAPSE_WIRE_DRAW_MIN_MS = 40;
 export const TIMELAPSE_WIRE_DRAW_MAX_MS = 4000;
 const TIMELAPSE_WIRE_DRAW_DEFAULT_MS = 450;
@@ -798,7 +798,7 @@ export function setBoardTimelapseWireDrawMs(ms: number): void {
  * the scheduler, so a slow luxurious pop is part of the show's arithmetic
  * rather than something the next beat tramples.
  */
-const TIMELAPSE_POP_KEY = "gtnh-factory-flow.dev.timelapse-pop";
+const TIMELAPSE_POP_KEY = "susy-factory-flow.dev.timelapse-pop";
 export const TIMELAPSE_POP_MIN_MS = 40;
 export const TIMELAPSE_POP_MAX_MS = 3000;
 const TIMELAPSE_POP_DEFAULT_MS = 260;
@@ -842,7 +842,7 @@ export function setBoardTimelapsePopMs(ms: number): void {
  * glance threshold and close stops well under 1:1 so shots stay roomy. The
  * finale ignores the wide limit, since it frames everything.
  */
-const TIMELAPSE_ZOOM_KEY = "gtnh-factory-flow.dev.timelapse-zoom-range";
+const TIMELAPSE_ZOOM_KEY = "susy-factory-flow.dev.timelapse-zoom-range";
 export const TIMELAPSE_ZOOM_MIN_DEFAULT = NODE_GLANCE_LEAVE_ZOOM;
 export const TIMELAPSE_ZOOM_MAX_DEFAULT = 0.8;
 export const TIMELAPSE_ZOOM_FLOOR = 0.05;
@@ -907,7 +907,7 @@ export function setBoardTimelapseZoomRange(patch: { min?: number; max?: number }
  */
 export type TimelapseCameraMode = "follow" | "cinematic";
 
-const TIMELAPSE_CAMERA_MODE_KEY = "gtnh-factory-flow.dev.timelapse-camera-mode";
+const TIMELAPSE_CAMERA_MODE_KEY = "susy-factory-flow.dev.timelapse-camera-mode";
 
 let timelapseCameraMode: TimelapseCameraMode = readStoredCameraMode();
 
@@ -943,7 +943,7 @@ export function setBoardTimelapseCameraMode(mode: TimelapseCameraMode): void {
  * where the build left it. A dev switch for endings meant to be framed
  * by hand or recorded mid-scene; cancelling a run still reframes.
  */
-const TIMELAPSE_HOLD_END_KEY = "gtnh-factory-flow.dev.timelapse-hold-end";
+const TIMELAPSE_HOLD_END_KEY = "susy-factory-flow.dev.timelapse-hold-end";
 
 let timelapseHoldEnding = readStoredHoldEnding();
 
@@ -983,7 +983,7 @@ export function setBoardTimelapseHoldEnding(hold: boolean): void {
  * camera's Widest floor - from afar is its whole point - so this is its
  * one zoom control (Closest still caps it).
  */
-const TIMELAPSE_CINE_ZOOM_KEY = "gtnh-factory-flow.dev.timelapse-cine-zoom";
+const TIMELAPSE_CINE_ZOOM_KEY = "susy-factory-flow.dev.timelapse-cine-zoom";
 export const TIMELAPSE_CINE_ZOOM_MIN = 0.4;
 export const TIMELAPSE_CINE_ZOOM_MAX = 3;
 

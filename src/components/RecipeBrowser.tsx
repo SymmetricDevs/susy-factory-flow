@@ -42,6 +42,7 @@ import {
   type StencilClause,
 } from "./RecipeSearchOverlay";
 
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 // Re-exported so existing imports of the preview helpers from here keep working.
 export {
   contextualizePreviewRecipe,
@@ -53,7 +54,8 @@ const RECIPE_QUERY_LIMIT = 120;
 
 /** Whether the filter block under the search box is folded away. */
 /** The machine chips' multi-select: which maps' recipes the search shows. */
-const MAP_SELECTION_STORAGE_KEY = "gtnh-factory-flow.machine-map-selection.v1";
+const MAP_SELECTION_STORAGE_KEY = "susy-factory-flow.machine-map-selection.v1";
+const LEGACY_MAP_SELECTION_STORAGE_KEY = "gtnh-factory-flow.machine-map-selection.v1";
 
 const RECIPE_QUERY_CACHE_TTL_MS = 90_000;
 const RECIPE_SEARCH_DEBOUNCE_MS = 200;
@@ -1108,7 +1110,11 @@ function toggledMapSelection(
 
 function readStoredMapSelection(): RecipeMapSelection | undefined {
   try {
-    const stored = window.localStorage.getItem(MAP_SELECTION_STORAGE_KEY);
+    const stored = readMigratedStorageItem(
+      window.localStorage,
+      MAP_SELECTION_STORAGE_KEY,
+      LEGACY_MAP_SELECTION_STORAGE_KEY,
+    );
     if (!stored) {
       return undefined;
     }

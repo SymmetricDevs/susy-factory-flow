@@ -34,23 +34,13 @@ These are fluid input hatch subclasses, not universal attachments:
   accepts steam item buses and ordinary fluid outputs, but no ordinary fluid
   input hatch. It is excluded even though the dataset offers fluid-input recipes.
 
-The explicit list in `src/lib/model/hatch-supply.ts` was checked against the
-GT5U sources in `C:/Users/jack/gtnh-sources/GT5-Unofficial` and current GitHub
-source. Each included structure accepts ordinary `InputHatch`:
+Each multiblock included in `src/lib/model/hatch-supply.ts` accepts an ordinary fluid `InputHatch`:
 
-| Machine | Source class |
+| Machine | Source family |
 | --- | --- |
-| Large / Mega Chemical Reactor | MTELargeChemicalReactor / MTEMegaChemicalReactor |
-| Vacuum / Cryogenic Freezer, Endothermic Fridge | MTEVacuumFreezer / MTECryogenicFreezer / MTEEndothermicFridge |
-| Industrial Centrifuge / Mixing Machine | MTEIndustrialCentrifuge / MTEIndustrialMixer |
-| Industrial Chemical Bath / Cutting Factory | MTEIndustrialChemicalBath / MTEIndustrialCuttingMachine |
-| Ore Washing Plant | MTEOreWashingPlant (and MTEIndustrialWashPlantLegacy) |
-| Distillation Tower / Mega / Dangote Distillus | MTEDistillationTower / MTEMegaDistillationTower / MTEAdvDistillationTower |
-| Steam Purifier / Blender | MTESteamWasher / MTESteamMixer |
-| Industrial Autoclave / Big Barrel Brewery / TurboCan Pro | MTEMultiAutoclave / MTEIndustrialBrewery / MTEMultiCanner |
-| Mass Solidifier / Exo-Foundry / Spinmatron-2737 | MTEMassSolidifier / MTEExoFoundry / MTESpinmatron |
-| Industrial Forming Press / Thermic Heating Device | MTEIndustrialFormingPress / MTEIndustrialFluidHeater |
-| Large Scale Auto-Assembler / Precise Auto-Assembler | MTEAutoCrafter / MTEPreciseAssembler |
+| Large Chemical Reactor | GTCEu |
+| Vacuum Freezer | GTCEu |
+| Distillation Tower | GTCEu |
 
 ## Solver
 

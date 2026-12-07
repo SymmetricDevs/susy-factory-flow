@@ -39,8 +39,13 @@ describe("copied plans (plan codes)", () => {
 
   it("opens from the link, and from a link a chat window broke over lines", async () => {
     const project = loadBiodieselDemoProject();
-    const link = planCodeLink(await encodePlanCode(project), "https://gtnhplanner.com");
-    expect(link.startsWith("https://gtnhplanner.com/#p=gtnh1.")).toBe(true);
+    const link = planCodeLink(
+      await encodePlanCode(project),
+      "https://susy-factory-flow-351335628256.europe-west1.run.app",
+    );
+    expect(
+      link.startsWith("https://susy-factory-flow-351335628256.europe-west1.run.app/#p=susy1."),
+    ).toBe(true);
     expect((await decodePlanCode(link)).name).toBe(project.name);
     const wrapped = `  ${link.slice(0, 40)}\n${link.slice(40, 90)}\r\n${link.slice(90)}  `;
     expect((await decodePlanCode(wrapped)).nodes).toHaveLength(project.nodes.length);
@@ -66,14 +71,19 @@ describe("copied plans (plan codes)", () => {
 
   it("refuses anything that is not a whole copied plan, in plain words", async () => {
     await expect(decodePlanCode("hello")).rejects.toThrow(/not a copied plan/);
-    const code = await encodePlanCode(loadBiodieselDemoProject());
+    const project = loadBiodieselDemoProject();
+    const code = await encodePlanCode(project);
+    const legacyCode = `gtnh1.${code.slice("susy1.".length)}`;
+    expect((await decodePlanCode(legacyCode)).name).toBe(project.name);
     await expect(decodePlanCode(code.slice(0, code.length / 2))).rejects.toThrow(/cut short or damaged/);
+    await expect(decodePlanCode("susy1.!!!")).rejects.toThrow(/cut short or damaged/);
     await expect(decodePlanCode("gtnh1.!!!")).rejects.toThrow(/cut short or damaged/);
   });
 
   it("reads the code out of an address fragment", () => {
+    expect(readPlanCodeFromHash("#p=susy1.abc")).toBe("susy1.abc");
+    expect(readPlanCodeFromHash("p=susy1.abc")).toBe("susy1.abc");
     expect(readPlanCodeFromHash("#p=gtnh1.abc")).toBe("gtnh1.abc");
-    expect(readPlanCodeFromHash("p=gtnh1.abc")).toBe("gtnh1.abc");
     expect(readPlanCodeFromHash("#somewhere")).toBeUndefined();
     expect(readPlanCodeFromHash("")).toBeUndefined();
   });

@@ -11,7 +11,7 @@ import { queryRecipeDatasetRecipes } from "@/lib/datasets/browser-loader";
 
 const datasetVersion: DatasetVersion = {
   id: "test-version",
-  gtnhVersion: "test",
+  packVersion: "test",
   channel: "daily",
   publishedAt: "2026-05-25T00:00:00.000Z",
   manifestPath: "manifest.json",

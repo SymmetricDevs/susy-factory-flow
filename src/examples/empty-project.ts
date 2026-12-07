@@ -7,14 +7,14 @@ export function createEmptyProject(): FactoryProject {
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     id: "manual-project",
-    name: "GTNH Planner",
+    name: "SUSY Planner",
     recipes: [],
     nodes: [],
     storages: [],
     edges: [],
     fuelProfiles: susyFuelProfiles,
     selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
-    notes: "Dataset-backed plan. Recipes must come from a normalized GTNH dataset.",
+    notes: "Dataset-backed plan. Recipes must come from a normalized SuSy dataset.",
     metadata: {
       createdAt: now,
       updatedAt: now,

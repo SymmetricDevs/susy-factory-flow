@@ -169,8 +169,8 @@ describe("factory JSON import/export", () => {
     const dataset = parseRecipeDatasetJson(
       JSON.stringify({
         schemaVersion: 1,
-        datasetVersionId: "gtnh-test",
-        gtnhVersion: "test",
+        datasetVersionId: "susy-test",
+        packVersion: "test",
         sourceInfo: {
           sourceId: "nesql",
           generatedAt: "2026-05-19T00:00:00.000Z",
@@ -193,7 +193,7 @@ describe("factory JSON import/export", () => {
             inputs: [{ kind: "item", id: "ore:test", amount: 1 }],
             outputs: [{ kind: "item", id: "item:gregtech:test", amount: 2 }],
             source: {
-              datasetVersionId: "gtnh-test",
+              datasetVersionId: "susy-test",
               recipeMap: "macerator",
               exporter: "nesql",
             },
@@ -213,17 +213,17 @@ describe("factory JSON import/export", () => {
     const manifest = parseDatasetManifestJson(
       JSON.stringify({
         schemaVersion: 1,
-        latestStableVersion: "gtnh-2.7.4",
+        latestStableVersion: "susy-0.2.0.5",
         versions: [
           {
-            id: "gtnh-2.7.4",
-            gtnhVersion: "2.7.4",
+            id: "susy-0.2.0.5",
+            packVersion: "0.2.0.5",
             channel: "stable",
             publishedAt: "2026-05-19T00:00:00.000Z",
-            manifestPath: "/datasets/gtnh/datasets.manifest.json",
-            recipeDatasetPath: "/datasets/gtnh/2.7.4/recipes.json",
+            manifestPath: "/datasets/susy/datasets.manifest.json",
+            recipeDatasetPath: "/datasets/susy/0.2.0.5/recipes.json",
             sourceInfo: {
-              sourceId: "nesql",
+              sourceId: "susy-oracle",
               generatedAt: "2026-05-19T00:00:00.000Z",
             },
           },
@@ -231,7 +231,29 @@ describe("factory JSON import/export", () => {
       }),
     );
 
-    expect(manifest.latestStableVersion).toBe("gtnh-2.7.4");
-    expect(manifest.versions[0]?.recipeDatasetPath).toBe("/datasets/gtnh/2.7.4/recipes.json");
+    expect(manifest.latestStableVersion).toBe("susy-0.2.0.5");
+    expect(manifest.versions[0]?.recipeDatasetPath).toBe("/datasets/susy/0.2.0.5/recipes.json");
+
+    // Legacy manifests using gtnhVersion and gtnh-oracle still parse cleanly.
+    const legacyManifest = parseDatasetManifestJson(
+      JSON.stringify({
+        schemaVersion: 1,
+        versions: [
+          {
+            id: "legacy-1",
+            gtnhVersion: "0.1.0",
+            channel: "stable",
+            publishedAt: "2026-05-19T00:00:00.000Z",
+            manifestPath: "/datasets/susy/datasets.manifest.json",
+            recipeDatasetPath: "/datasets/susy/0.1.0/recipes.json.gz",
+            sourceInfo: {
+              sourceId: "gtnh-oracle",
+              generatedAt: "2026-05-19T00:00:00.000Z",
+            },
+          },
+        ],
+      }),
+    );
+    expect(legacyManifest.versions[0]?.packVersion).toBe("0.1.0");
   });
 });

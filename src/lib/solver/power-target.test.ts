@@ -4,7 +4,7 @@ import { getMachineStructuralParallels } from './machine-effects';
 import { getNodePowerReport } from './power-report';
 import { fullParallelPowerWin, listPowerWinsCached, nextPowerWin, powerNodeAtBudget } from './power-wins';
 
-const recipe: Recipe = { id: 'parallel-target', name: 'Parallel target', machineType: 'Industrial Centrifuge', minimumTier: 'HV', durationTicks: 400, eut: 480, inputs: [], outputs: [] };
+const recipe: Recipe = { id: 'parallel-target', name: 'Parallel target', machineType: 'Ball Mill', minimumTier: 'HV', durationTicks: 400, eut: 480, inputs: [], outputs: [] };
 const node: FactoryNode = { id: 'n', recipeId: recipe.id, machineCount: 1, parallel: 1, overclockTier: 'HV', hatchVoltageTier: 'IV', hatchAmps: 0.1, enabled: true, position: { x: 0, y: 0 } };
 
 describe('full parallel power target', () => {

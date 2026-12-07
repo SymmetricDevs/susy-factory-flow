@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gtnhFuelProfiles } from "@/lib/model/fuels";
+import { DEFAULT_FUEL_PROFILE_ID, susyFuelProfiles } from "@/lib/model/fuels";
 import {
   PROJECT_SCHEMA_VERSION,
   type FactoryProject,
@@ -85,8 +85,8 @@ function chainProject(outputAmount: number, inputAmount: number): FactoryProject
     edges: [
       { id: "e1", source: "maker", target: "eater", resourceKind: "fluid", resourceId: "gas" },
     ],
-    fuelProfiles: gtnhFuelProfiles,
-    selectedFuelProfileId: "biodiesel",
+    fuelProfiles: susyFuelProfiles,
+    selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
   };
 }
 

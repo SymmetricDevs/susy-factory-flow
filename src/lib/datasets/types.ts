@@ -7,7 +7,7 @@ import type {
 } from "../model/types";
 
 export interface DatasetSourceInfo {
-  sourceId: "nesql" | "recex" | "nerd" | "gtnh-oracle" | "unknown";
+  sourceId: "susy-oracle" | "nesql" | "recex" | "nerd" | "gtnh-oracle" | "unknown";
   sourceVersion?: string;
   generatedAt: string;
   gitCommit?: string;
@@ -62,7 +62,7 @@ export interface MachineHandlerIconEntry {
 
 export interface DatasetVersion {
   id: string;
-  gtnhVersion: string;
+  packVersion: string;
   channel: "stable" | "daily" | "experimental";
   publishedAt: string;
   manifestPath: string;
@@ -84,7 +84,7 @@ export interface DatasetManifest {
 export interface RecipeDataset {
   schemaVersion: 1;
   datasetVersionId: string;
-  gtnhVersion: string;
+  packVersion: string;
   sourceInfo: DatasetSourceInfo;
   resources: DatasetResource[];
   resourceIndex?: DatasetResourceIndexEntry[];

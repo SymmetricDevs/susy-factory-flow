@@ -28,7 +28,8 @@ export const BOARD_TILT_DEFAULT: BoardTilt = { pitch: 7, yaw: -3, drift: true, a
  * seen from across the room. The cover scale grows to match, within reason. */
 export const BOARD_TILT_MAX_ANGLE = 45;
 
-const KEY = "gtnh-factory-flow.dev.board-tilt";
+const KEY = "susy-factory-flow.dev.board-tilt";
+const LEGACY_KEY = "gtnh-factory-flow.dev.board-tilt";
 
 /** The perspective the CSS applies; the cover scale is derived from it. */
 const TILT_PERSPECTIVE_PX = 1600;
@@ -53,7 +54,7 @@ function readStoredTilt(): BoardTilt {
     return BOARD_TILT_DEFAULT;
   }
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(KEY) ?? window.localStorage.getItem(LEGACY_KEY);
     if (!raw) {
       return BOARD_TILT_DEFAULT;
     }

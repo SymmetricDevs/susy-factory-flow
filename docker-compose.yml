@@ -9,7 +9,7 @@ services:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
-      GTNH_PREWARM_ON_STARTUP: "${GTNH_PREWARM_ON_STARTUP:-1}"
+      SUSY_PREWARM_ON_STARTUP: "${SUSY_PREWARM_ON_STARTUP:-1}"
       NEXT_PUBLIC_SUSY_DATASET_MANIFEST_URL: "${NEXT_PUBLIC_SUSY_DATASET_MANIFEST_URL:-/datasets/susy/datasets.manifest.json}"
     volumes:
       - ./public/datasets/susy:/app/public/datasets/susy:ro

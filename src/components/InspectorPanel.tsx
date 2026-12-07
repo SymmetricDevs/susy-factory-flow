@@ -21,8 +21,13 @@ import { getCategoryPresentation } from "@/lib/model/category-presentation";
 import { formatSignedRate } from "./inspector/flow-rate";
 import { getMemoizedSupplyShortfalls, type InputSupplyShortfall } from "@/lib/solver/supply-shortfall";
 import { getStorageRoles } from "@/lib/model/storage-role";
-import { sectionNodeId } from "@/lib/model/shared-machine";
+import { handleSection, listNodeSections, sectionNodeId } from "@/lib/model/shared-machine";
 import { applyRecipeInputOverrides } from "@/lib/model/recipe-input-overrides";
+import { applyMachineHandlerToRecipe } from "@/lib/model/recipe-rules";
+import { getRuntimeCalculationOutputs } from "@/lib/solver/runtime-calculation";
+import { storageTargetMode } from "@/lib/model/storage-target";
+import { formatAmountWithSuffix, parseAmountWithSuffix } from "./flow/rate-rule";
+import { hasAnySolveNumbers, calculateSelectionFlow, selectInternalBalances } from "@/lib/solver";
 import {
   energyPerUnit,
   formatBatchDuration,
@@ -39,7 +44,6 @@ import type {
   ResourceBalance,
   ResourceKey,
 } from "@/lib/model/types";
-import { calculateSelectionFlow, selectInternalBalances } from "@/lib/solver";
 import { selectTrendSeries, useResourceTrends } from "@/lib/resource-trends";
 import { useFactoryStore, useRateDisplayUnits } from "@/store/factory-store";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -517,7 +521,18 @@ function FlowIOPanel() {
     return [
       // One line each: the row is a single fixed-height line, so wrapping
       // would clip.
-      build("need", "Inputs", "Nothing missing.", "need", -1, boundary.needs),
+      build(
+        "need",
+        result.batchMode ? "Raw materials" : "Inputs",
+        result.batchMode
+          ? hasAnySolveNumbers(project)
+            ? "No raw materials needed."
+            : "Set an amount to produce."
+          : "Nothing missing.",
+        "need",
+        -1,
+        boundary.needs,
+      ),
       build("output", "Outputs", "Nothing coming out yet.", "output", 1, boundary.outputs),
       build("internal", "Internal", "Nothing internal.", "internal", 0, balanced),
     ];
@@ -526,7 +541,9 @@ function FlowIOPanel() {
     boundaryStorageKeys,
     debouncedFilter,
     marks,
+    project,
     rateColumn,
+    result.batchMode,
     scope.externalInputs,
     scope.resources,
     scope.unconsumedOutputs,
@@ -585,10 +602,98 @@ function FlowIOPanel() {
     return { need, output };
   }, [project, selection, debouncedSelectionKey]);
 
+  const batchCandidates = useMemo(() => {
+    if (!result.batchMode || readOnly || selection) {
+      return [];
+    }
+    const roles = getStorageRoles(project);
+    type BatchCandidate =
+      | {
+          id: string;
+          kind: "storage";
+          storage: FactoryStorage;
+          resourceKey: ResourceKey;
+          resourceKind: FactoryStorage["kind"];
+          resourceId: string;
+          label: string;
+          currentAmount: number | undefined;
+        }
+      | {
+          id: string;
+          kind: "node-output";
+          nodeId: string;
+          resourceKey: ResourceKey;
+          resourceKind: FactoryStorage["kind"];
+          resourceId: string;
+          label: string;
+          currentAmount: undefined;
+        };
+    const candidates: BatchCandidate[] = [];
+    for (const storage of project.storages ?? []) {
+      if (roles.get(storage.id) !== "product") continue;
+      const key = makeResourceKey(storage.kind, storage.resourceId);
+      const label =
+        storage.displayName ??
+        resourceLabel(
+          getCategoryPresentation(project.recipes, storage.kind, storage.resourceId) ?? {
+            id: storage.resourceId,
+            displayName: storage.displayName,
+          },
+        );
+      const currentAmount =
+        storageTargetMode(storage, "product") === "ignore" ? undefined : storage.targetPerSecond;
+      candidates.push({
+        id: `storage:${storage.id}`,
+        kind: "storage",
+        storage,
+        resourceKey: key,
+        resourceKind: storage.kind,
+        resourceId: storage.resourceId,
+        label,
+        currentAmount,
+      });
+    }
+    const wiredOutputs = new Set<string>();
+    for (const edge of project.edges) {
+      const sectionSource = sectionNodeId(edge.source, handleSection(edge.sourceHandle));
+      wiredOutputs.add(`${sectionSource}|${makeResourceKey(edge.resourceKind, edge.resourceId)}`);
+    }
+    const recipesById = new Map(project.recipes.map((recipe) => [recipe.id, recipe]));
+    for (const node of project.nodes) {
+      if (node.enabled === false) continue;
+      for (const { node: sectionNode } of listNodeSections(node)) {
+        const recipe = recipesById.get(sectionNode.recipeId);
+        if (!recipe) continue;
+        const contextual = applyRecipeInputOverrides(recipe, sectionNode, project.resourceChoices);
+        const effective = applyMachineHandlerToRecipe(contextual, sectionNode);
+        const outputs = getRuntimeCalculationOutputs(effective, sectionNode) ?? effective.outputs;
+        for (const output of outputs) {
+          if (output.kind === "power" || (output.amount ?? 0) <= 0) continue;
+          const key = makeResourceKey(output.kind, output.id);
+          if (wiredOutputs.has(`${sectionNode.id}|${key}`)) continue;
+          const label = resourceLabel(
+            getCategoryPresentation(project.recipes, output.kind, output.id) ?? output,
+          );
+          candidates.push({
+            id: `node:${sectionNode.id}|${key}`,
+            kind: "node-output",
+            nodeId: sectionNode.id,
+            resourceKey: key,
+            resourceKind: output.kind as FactoryStorage["kind"],
+            resourceId: output.id,
+            label,
+            currentAmount: undefined,
+          });
+        }
+      }
+    }
+    return candidates;
+  }, [project, readOnly, result.batchMode, selection]);
+
   const shortfallPanelHeight = selectedNodeShortfalls
     ? 28 + selectedNodeShortfalls.inputs.length * 26
     : 0;
-  const batchBannerHeight = result.batchMode ? 32 : 0;
+  const batchBannerHeight = result.batchMode ? (batchCandidates.length > 0 ? 66 : 32) : 0;
   const contentHeight = 78 + batchBannerHeight + (selection ? 28 : 0) + shortfallPanelHeight + measureFlowRows(
     buildFlowRows(sections, collapsed, workspace.trendsOpen && !selection ? marks.favourites : EMPTY_KEYS, canEditRates ? drawers : undefined),
     ROW_HEIGHTS,
@@ -745,14 +850,17 @@ function FlowIOPanel() {
       {result.batchMode ? (
         <div
           data-testid="batch-summary"
-          className="mx-2 mt-1 flex items-center justify-between gap-2 rounded border border-emerald-500/40 bg-emerald-950/35 px-2 py-1 font-mono text-[11px] text-emerald-200"
+          className="mx-2 mt-1 flex flex-col gap-1 rounded border border-emerald-500/40 bg-emerald-950/35 px-2 py-1 font-mono text-[11px] text-emerald-200"
         >
-          <span>
-            Batch time: <strong>{formatBatchDuration(result.batchDurationSeconds ?? 0)}</strong>
-          </span>
-          <span>
-            Total energy: <strong>{formatBatchEu(result.batchTotalEu ?? 0)}</strong>
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              Batch time: <strong>{formatBatchDuration(result.batchDurationSeconds ?? 0)}</strong>
+            </span>
+            <span>
+              Total energy: <strong>{formatBatchEu(result.batchTotalEu ?? 0)}</strong>
+            </span>
+          </div>
+          {batchCandidates.length > 0 ? <BatchTargetRow candidates={batchCandidates} /> : null}
         </div>
       ) : null}
 
@@ -778,6 +886,156 @@ function FlowIOPanel() {
         onFocusBoard={focusBoardOnResource}
       />
     </section>
+  );
+}
+
+/** What can receive a finite production target in Batch mode. */
+type BatchTargetCandidate =
+  | {
+      id: string;
+      kind: "storage";
+      storage: FactoryStorage;
+      resourceKey: ResourceKey;
+      resourceKind: FactoryStorage["kind"];
+      resourceId: string;
+      label: string;
+      currentAmount: number | undefined;
+    }
+  | {
+      id: string;
+      kind: "node-output";
+      nodeId: string;
+      resourceKey: ResourceKey;
+      resourceKind: FactoryStorage["kind"];
+      resourceId: string;
+      label: string;
+      currentAmount: undefined;
+    };
+
+function BatchTargetRow({ candidates }: { candidates: BatchTargetCandidate[] }) {
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [lastResourceKey, setLastResourceKey] = useState<string | undefined>(undefined);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const editingRef = useRef(false);
+  const cancelRef = useRef(false);
+
+  const active =
+    candidates.find((entry) => entry.id === selectedId) ??
+    (lastResourceKey
+      ? candidates.find((entry) => entry.kind === "storage" && entry.resourceKey === lastResourceKey)
+      : undefined) ??
+    candidates.find((entry) => entry.currentAmount !== undefined && entry.currentAmount > 0) ??
+    candidates[0];
+
+  if (!active) {
+    return null;
+  }
+
+  const displayed =
+    active.currentAmount !== undefined && active.currentAmount > 0
+      ? formatAmountWithSuffix(active.currentAmount)
+      : "";
+
+  const commit = (raw: string) => {
+    editingRef.current = false;
+    setEditing(false);
+    const text = raw.trim();
+    if (text === "") {
+      if (active.kind === "storage" && active.storage.targetPerSecond !== undefined) {
+        useFactoryStore.getState().setStorageTarget(active.storage.id, undefined);
+      }
+      return;
+    }
+    const value = parseAmountWithSuffix(text);
+    if (value === undefined || !Number.isFinite(value) || value <= 0) {
+      return;
+    }
+    setLastResourceKey(active.resourceKey);
+    const store = useFactoryStore.getState();
+    if (active.kind === "storage") {
+      const mode = storageTargetMode(active.storage, "product");
+      store.setStorageRule(active.storage.id, mode === "ignore" ? "at-least" : mode, value);
+    } else {
+      store.setBatchTarget(
+        active.nodeId,
+        { kind: active.resourceKind, id: active.resourceId, displayName: active.label },
+        value,
+      );
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 border-t border-emerald-500/25 pt-1">
+      <span className="shrink-0 text-emerald-300/90">Produce</span>
+      {candidates.length > 1 ? (
+        <select
+          aria-label="Product to make"
+          value={active.id}
+          onChange={(event) => {
+            editingRef.current = false;
+            setEditing(false);
+            setLastResourceKey(undefined);
+            setSelectedId(event.target.value);
+          }}
+          className="h-5 min-w-0 flex-1 truncate rounded-[3px] border border-emerald-500/40 bg-[#12201b] px-1 text-[11px] text-emerald-100 outline-none focus:border-emerald-400"
+        >
+          {candidates.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className="min-w-0 flex-1 truncate font-semibold text-emerald-100" title={active.label}>
+          {active.label}
+        </span>
+      )}
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-label="Amount to produce"
+        placeholder="Amount"
+        value={editing ? draft : displayed}
+        onFocus={(event) => {
+          editingRef.current = true;
+          setEditing(true);
+          setDraft(displayed);
+          event.currentTarget.select();
+        }}
+        onChange={(event) => {
+          editingRef.current = true;
+          setEditing(true);
+          setDraft(event.target.value);
+        }}
+        onBlur={(event) => {
+          if (cancelRef.current) {
+            cancelRef.current = false;
+            editingRef.current = false;
+            setEditing(false);
+            return;
+          }
+          if (editingRef.current) {
+            commit(event.currentTarget.value);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit(event.currentTarget.value);
+            event.currentTarget.blur();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            cancelRef.current = true;
+            editingRef.current = false;
+            setEditing(false);
+            setDraft(displayed);
+            event.currentTarget.blur();
+          }
+        }}
+        className="h-5 w-16 shrink-0 rounded-[3px] border border-emerald-500/50 bg-[#101815] px-1.5 text-right font-mono text-[11px] font-bold tabular-nums text-emerald-100 outline-none placeholder:font-normal placeholder:text-emerald-400/50 focus:border-emerald-300"
+      />
+    </div>
   );
 }
 

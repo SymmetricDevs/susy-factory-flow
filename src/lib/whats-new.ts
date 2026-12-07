@@ -1,19 +1,24 @@
 "use client";
 
 import { CHANGELOG, type ChangelogEntry } from "@/lib/changelog";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 import { APP_VERSION } from "@/lib/version";
 
 /** Release notes open only from the version chip; unread notes get a dot
  * (see NOTES_READ_KEY). This last-seen stamp stays readable for compatibility
  * but opens no UI. */
-const LAST_SEEN_KEY = "gtnh-factory-flow.last-seen-version.v1";
+const LAST_SEEN_KEY = "susy-factory-flow.last-seen-version.v1";
+const LEGACY_LAST_SEEN_KEY = "gtnh-factory-flow.last-seen-version.v1";
 
 /**
  * The version this browser last stamped, or nothing if it never has.
  */
 export function readLastSeenVersion(): string | undefined {
   try {
-    return window.localStorage.getItem(LAST_SEEN_KEY) ?? undefined;
+    return (
+      readMigratedStorageItem(window.localStorage, LAST_SEEN_KEY, LEGACY_LAST_SEEN_KEY) ??
+      undefined
+    );
   } catch {
     return undefined;
   }
@@ -52,7 +57,7 @@ export function compareVersions(left: string, right: string): number {
  * load would put the dot out on the very load that should raise it. This one
  * is written only by opening the notes.
  */
-const NOTES_READ_KEY = "gtnh-factory-flow.changelog-read.v1";
+const NOTES_READ_KEY = "susy-factory-flow.changelog-read.v1";
 
 function readNotesRead(): string | undefined {
   try {

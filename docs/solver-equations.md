@@ -124,7 +124,7 @@ outage propagates by conservation. Stage locks clamp provably-signed
 objectives and re-cut with wider slack if a later stage reports infeasible,
 because locks built from solver dust once poisoned whole boards.
 
-Settled alongside (same ruling): an overspilling drawer is an OUTPUT - GTNH
+Settled alongside (same ruling): an overspilling drawer is an OUTPUT — storage
 drawers void their overflow, so a producer behind a plain buffer drawer runs
 full and the drawer banks the surplus; `bufferMode: "strict"` is the player's
 opt-out that pins the fill at zero and surfaces the imbalance on the machine.

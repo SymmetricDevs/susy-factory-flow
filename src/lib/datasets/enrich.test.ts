@@ -7,14 +7,14 @@ describe("enrichDatasetRecipes", () => {
     const dataset: RecipeDataset = {
       schemaVersion: 1,
       datasetVersionId: "test",
-      gtnhVersion: "test",
+      packVersion: "test",
       sourceInfo: { sourceId: "recex", generatedAt: "2026-01-01T00:00:00.000Z" },
       resources: [
         {
           id: "gregtech:gt.metaitem.01@1",
           kind: "item",
           displayName: "Test Dust",
-          iconPath: "/datasets/gtnh/test/textures/rendered/test-dust.png",
+          iconPath: "/datasets/susy/test/textures/rendered/test-dust.png",
         },
       ],
       recipes: [
@@ -39,7 +39,7 @@ describe("enrichDatasetRecipes", () => {
     expect(enriched.recipes[0]?.inputs[0]).toMatchObject({
       amount: 2,
       displayName: "Test Dust",
-      iconPath: "/datasets/gtnh/test/textures/rendered/test-dust.png",
+      iconPath: "/datasets/susy/test/textures/rendered/test-dust.png",
     });
   });
 
@@ -330,7 +330,7 @@ function baseDataset(recipes: RecipeDataset["recipes"]): RecipeDataset {
   return {
     schemaVersion: 1,
     datasetVersionId: "test",
-    gtnhVersion: "test",
+    packVersion: "test",
     sourceInfo: { sourceId: "recex", generatedAt: "2026-01-01T00:00:00.000Z" },
     resources: [],
     recipes,

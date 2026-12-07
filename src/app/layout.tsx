@@ -9,6 +9,7 @@ import {
 } from "next/font/google";
 import localFont from "next/font/local";
 import { APP_FONT_STORAGE_KEY, DEFAULT_APP_FONT } from "@/lib/app-font";
+import { PACK_LABEL, SITE_URL } from "@/lib/pack";
 import { AppFontRestore } from "@/components/AppFontRestore";
 import { UiScaleRestore } from "@/components/UiScaleRestore";
 import { uiScaleBootScript } from "@/lib/ui-scale-boot";
@@ -96,7 +97,7 @@ const openDyslexic = localFont({
  */
 const appFontBootScript = `try{var f=localStorage.getItem(${JSON.stringify(
   APP_FONT_STORAGE_KEY,
-)});if(f&&f!==${JSON.stringify(
+)})||localStorage.getItem("gtnh-app-font");if(f&&f!==${JSON.stringify(
   DEFAULT_APP_FONT,
 )})document.documentElement.setAttribute("data-app-font",f)}catch(e){}`;
 
@@ -111,11 +112,11 @@ const uiScaleBoot = uiScaleBootScript({
   snugMaxWidth: SNUG_MAX_WIDTH,
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnhplanner.com";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  applicationName: "SUSY Planner",
+  applicationName: PACK_LABEL,
   title: "SUSY Planner | Supersymmetry Factory Calculator",
   description:
     "Plan and optimize Supersymmetry factories on an interactive flowchart. Full recipe data exported from the game itself, throughput and power calculation, machine ratios, and community-shared plans.",
@@ -145,15 +146,15 @@ export const metadata: Metadata = {
     title: "SUSY Planner | Supersymmetry Factory Calculator",
     description:
       "Free factory planner for Supersymmetry with full recipe data exported from the game. Draw production chains, balance machine ratios, find bottlenecks, and share plans with the community.",
-    siteName: "SUSY Planner",
+    siteName: PACK_LABEL,
     type: "website",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "GTNH Planner | GregTech New Horizons Factory Calculator",
+    title: "SUSY Planner | Supersymmetry Factory Calculator",
     description:
-      "Free factory planner for GregTech: New Horizons with full recipe data for GTNH 2.9. Draw production chains, balance machine ratios, find bottlenecks, and share plans with the community.",
+      "Free factory planner for Supersymmetry with full recipe data exported from the game. Draw production chains, balance machine ratios, find bottlenecks, and share plans with the community.",
   },
   icons: {
     icon: [
@@ -178,7 +179,7 @@ export const viewport: Viewport = {
 /**
  * What the site is, said in schema.org's terms for crawlers that read
  * structured data. Kept to claims a machine can verify: free, runs in a
- * browser, about GregTech: New Horizons.
+ * browser, about Supersymmetry.
  */
 const structuredData = {
   "@context": "https://schema.org",
@@ -187,16 +188,16 @@ const structuredData = {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       url: `${siteUrl}/`,
-      name: "GTNH Planner",
+      name: PACK_LABEL,
     },
     {
       "@type": "WebApplication",
       "@id": `${siteUrl}/#app`,
       url: `${siteUrl}/`,
-      name: "GTNH Planner",
-      alternateName: "GregTech New Horizons Factory Planner",
+      name: PACK_LABEL,
+      alternateName: "Supersymmetry Factory Planner",
       description:
-        "Free factory planner and recipe calculator for GregTech: New Horizons. Draw production chains on a flowchart, balance machine ratios, compute power and throughput, and share plans.",
+        "Free factory planner and recipe calculator for Supersymmetry. Draw production chains on a flowchart, balance machine ratios, compute power and throughput, and share plans.",
       applicationCategory: "GameApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires JavaScript",
@@ -204,7 +205,7 @@ const structuredData = {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       about: {
         "@type": "VideoGame",
-        name: "GregTech: New Horizons",
+        name: "Supersymmetry",
         gamePlatform: "Minecraft",
       },
     },

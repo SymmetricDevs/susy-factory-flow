@@ -4,10 +4,8 @@ How SuSy recipe data gets from the game into the planner. This page is the
 canonical runbook for the path between "pack released" and "recipe grid
 rendered": pipeline → package → publish → runtime load.
 
-The SUSY lane is the only dataset lane. The former GTNH automation
-(workflow, export runners, GTNH oracle scripts) has been pruned from the
-repository; the shared transform code under `tools/dataset-pipeline/scripts/`
-is now consumed only by the SuSy pipeline.
+The SuSy lane is the only dataset lane; shared transform code under `tools/dataset-pipeline/scripts/`
+is consumed by the Supersymmetry pipeline.
 
 ## Data sources
 
@@ -86,7 +84,7 @@ node tools/dataset-pipeline/scripts/generate-dataset.mjs   # -> delegates to the
 `tools/dataset-pipeline/scripts/generate-dataset.mjs`) gunzips
 `recipes.json.gz`, parses the JSON, and checks the mandatory top-level keys:
 
-`schemaVersion`, `datasetVersionId`, `gtnhVersion`, `sourceInfo`, `recipes`,
+`schemaVersion`, `datasetVersionId`, `packVersion`, `sourceInfo`, `recipes`,
 `oreDictionary`, `recipeMaps`, `generatedAt`.
 
 A dataset missing any key exits `1` and lists the missing keys; the default

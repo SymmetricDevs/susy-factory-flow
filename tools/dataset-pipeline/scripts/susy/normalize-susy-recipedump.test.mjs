@@ -39,8 +39,8 @@ describe("normalize-susy-recipedump", () => {
   it("produces a v1 dataset with oracle source info", () => {
     expect(dataset.schemaVersion).toBe(1);
     expect(dataset.datasetVersionId).toBe("susy-test");
-    expect(dataset.gtnhVersion).toBe("0.1.16.7.1");
-    expect(dataset.sourceInfo.sourceId).toBe("gtnh-oracle");
+    expect(dataset.packVersion).toBe("0.1.16.7.1");
+    expect(dataset.sourceInfo.sourceId).toBe("susy-oracle");
   });
 
   it("prettifies recipe map names and folds tier variants into one family", () => {
@@ -54,7 +54,7 @@ describe("normalize-susy-recipedump", () => {
     expect(handlers[0].minimumTier).toBe("LV");
   });
 
-  it("maps item inputs and outputs to GTNH-style resource ids", () => {
+  it("maps item inputs and outputs to canonical resource ids", () => {
     const oreRecipe = dataset.recipes.find(
       (r) => r.machineType === "Macerator" && r.eut === 8,
     );

@@ -7,7 +7,7 @@ import { normalizeLoadedProject } from '../model/project-normalize';
 
 beforeAll(async () => { expect(await initLpEngine()).toBe(true); });
 
-it.each(['UV', 'UXV'] as const)('keeps the supplied reactor running through the full %s amperage range', tier => {
+it.each(['UV', 'OpV'] as const)('keeps the supplied reactor running through the full %s amperage range', tier => {
   const base = normalizeLoadedProject(JSON.parse(readFileSync(path.join(__dirname, '__fixtures__/high-amperage-reactor.json'), 'utf8')));
   let previousOutput = 0;
   for (let amps = 1; amps <= 16_777_216; amps *= 4) {

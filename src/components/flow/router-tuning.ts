@@ -327,7 +327,8 @@ export const ROUTER_TUNING_FIELDS: RouterTuningField[] = [
   },
 ];
 
-const STORAGE_KEY = "gtnh-factory-flow.router-tuning.v1";
+const STORAGE_KEY = "susy-factory-flow.router-tuning.v1";
+const LEGACY_STORAGE_KEY = "gtnh-factory-flow.router-tuning.v1";
 
 let current: RouterTuning = { ...DEFAULT_ROUTER_TUNING };
 let loaded = false;
@@ -342,7 +343,7 @@ function load() {
     if (typeof localStorage === "undefined") {
       return;
     }
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) {
       return;
     }

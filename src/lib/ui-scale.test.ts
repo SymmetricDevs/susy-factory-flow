@@ -64,7 +64,7 @@ describe("interface size", () => {
     setUiScalePercent(120);
     expect(getUiScalePercent()).toBe(120);
     expect(getUiScale()).toBe(1.404);
-    expect(window.localStorage.getItem("gtnh-factory-flow.ui-scale.v1")).toBe("120");
+    expect(window.localStorage.getItem("susy-factory-flow.ui-scale.v1")).toBe("120");
     expect(document.documentElement.style.getPropertyValue("--ui-scale")).toBe("1.404");
     // The exact reciprocal as a calc(), so the board's inverse zoom cancels
     // the shell's to exactly 1 (a rounded decimal left sub-pixel geometry
@@ -76,14 +76,14 @@ describe("interface size", () => {
 
   it("reads a stored percent back", async () => {
     stubMatchMedia(() => false);
-    window.localStorage.setItem("gtnh-factory-flow.ui-scale.v1", "80");
+    window.localStorage.setItem("susy-factory-flow.ui-scale.v1", "80");
     const { getUiScale } = await import("./ui-scale");
     expect(getUiScale()).toBe(0.936);
   });
 
   it("builds the breakpoint queries from the factor and stamps the attributes", async () => {
     // 1400px window at about 1.3: roughly 1088 shell px, so snug but not compact.
-    window.localStorage.setItem("gtnh-factory-flow.ui-scale.v1", "110");
+    window.localStorage.setItem("susy-factory-flow.ui-scale.v1", "110");
     stubMatchMedia((media) => {
       const width = Number(/max-width: ([\d.]+)px/.exec(media)?.[1] ?? 0);
       return media.includes("899.98px") ? false : 1400 <= width;
@@ -101,7 +101,7 @@ describe("interface size", () => {
   it("writes a boot script that repeats the same numbers", async () => {
     const { uiScaleBootScript } = await import("./ui-scale-boot");
     const script = uiScaleBootScript({ compactMaxWidth: 900, compactMaxHeight: 560, snugMaxWidth: 1280 });
-    expect(script).toContain("gtnh-factory-flow.ui-scale.v1");
+    expect(script).toContain("susy-factory-flow.ui-scale.v1");
     expect(script).toContain("899.98px");
     expect(script).toContain("900*s-0.02");
     expect(script).toContain("1280*s-0.02");

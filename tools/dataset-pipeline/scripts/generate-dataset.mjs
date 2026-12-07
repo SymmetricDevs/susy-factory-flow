@@ -39,14 +39,19 @@ if (options["verify"] !== undefined) {
   const requiredKeys = [
     "schemaVersion",
     "datasetVersionId",
-    "gtnhVersion",
     "sourceInfo",
     "recipes",
     "oreDictionary",
     "recipeMaps",
     "generatedAt",
   ];
-  const missing = (dataset) => requiredKeys.filter((key) => dataset[key] === undefined);
+  const missing = (dataset) => {
+    const gaps = requiredKeys.filter((key) => dataset[key] === undefined);
+    if (dataset.packVersion === undefined && dataset.gtnhVersion === undefined) {
+      gaps.push("packVersion");
+    }
+    return gaps;
+  };
 
   const recipesPath = path.join(verifyDir, "recipes.json.gz");
   const recipesRaw = await fs.readFile(recipesPath);
@@ -58,7 +63,7 @@ if (options["verify"] !== undefined) {
   }
 
   process.stdout.write(
-    `Dataset verification ok: ${dataset.datasetVersionId} from ${dataset.gtnhVersion} (${Object.keys(dataset.oreDictionary).length} ore-dict entries, ${dataset.recipes.length} recipes).\n`,
+    `Dataset verification ok: ${dataset.datasetVersionId} from ${dataset.packVersion ?? dataset.gtnhVersion} (${Object.keys(dataset.oreDictionary).length} ore-dict entries, ${dataset.recipes.length} recipes).\n`,
   );
   process.exit(0);
 }

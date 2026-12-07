@@ -791,6 +791,7 @@ export function TargetLine({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const signed = useFactoryStore((state) => state.project.poolMode === true);
+  const batchMode = useFactoryStore((state) => state.project.batchMode === true);
   const locked = useFactoryStore((state) => state.isReadOnly || state.checklistMode);
   const target = storage.targetPerSecond === undefined ? undefined : Math.abs(storage.targetPerSecond) * (signed && input ? -1 : 1);
   const mode = storageTargetMode(storage, input ? "source" : "product");
@@ -882,7 +883,7 @@ export function TargetLine({
                 askBlink ? "animate-pulse" : "opacity-60",
               ].join(" ")}
             >
-              rate?
+              {batchMode ? "qty?" : "rate?"}
             </div>
           )}
           <Pencil
@@ -920,7 +921,7 @@ export function TargetLine({
         onTouchStart={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
         inputMode={signed ? "text" : "decimal"}
-        placeholder="rate"
+        placeholder={batchMode ? "qty" : "rate"}
         aria-label="Required amount"
         className={[
           "nodrag h-4 w-[60px] border px-[3px] text-center text-[9px] font-bold tabular-nums outline-none",

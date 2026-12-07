@@ -281,9 +281,9 @@ describe("Pool worksheet", () => {
     render(<PoolWorksheet />);
     const zone = screen.getByLabelText("Desired rates drop zone");
     expect(screen.getByText("(Drag items here)")).toBeTruthy();
-    fireEvent.dragStart(document.body, { dataTransfer: { types: ["application/x-gtnh-resource"] } });
+    fireEvent.dragStart(document.body, { dataTransfer: { types: ["application/x-susy-resource"] } });
     expect(zone.hasAttribute("data-resource-ready")).toBe(true);
-    fireEvent.dragOver(zone, { dataTransfer: { types: ["application/x-gtnh-resource"] } });
+    fireEvent.dragOver(zone, { dataTransfer: { types: ["application/x-susy-resource"] } });
     expect(zone.hasAttribute("data-resource-drop")).toBe(true);
     fireEvent.dragEnd(document.body);
     expect(zone.hasAttribute("data-resource-ready")).toBe(false);

@@ -6,7 +6,7 @@ import readline from "node:readline";
 import { createGunzip } from "node:zlib";
 import { writeFileAtomic } from "../lib/atomic-write.mjs";
 
-const rootDir = process.env.DATASETS_ROOT ?? process.env.GTNH_DATASETS_ROOT ?? path.join("public", "datasets", "susy");
+const rootDir = process.env.DATASETS_ROOT ?? path.join("public", "datasets", "susy");
 // URL prefix under which the dataset files are served. DATASETS_URL_ROOT keeps
 // a non-standard hosting layout possible without touching the manifest shape.
 const datasetsUrlRoot = process.env.DATASETS_URL_ROOT ?? "/datasets/susy";
@@ -32,7 +32,7 @@ for (const entry of entries) {
 
   discoveredVersions.push({
     id: dataset.datasetVersionId,
-    gtnhVersion: dataset.gtnhVersion,
+    packVersion: dataset.packVersion ?? dataset.gtnhVersion,
     channel: inferChannel(dataset.datasetVersionId),
     publishedAt: dataset.generatedAt,
     manifestPath: `${datasetsUrlRoot}/datasets.manifest.json`,
@@ -62,7 +62,7 @@ const versions = discoveredVersions.filter(
 // re-normalized a few minutes after 2.9.
 versions.sort(
   (a, b) =>
-    b.gtnhVersion.localeCompare(a.gtnhVersion, undefined, { numeric: true }) ||
+    b.packVersion.localeCompare(a.packVersion, undefined, { numeric: true }) ||
     b.publishedAt.localeCompare(a.publishedAt),
 );
 
@@ -117,7 +117,19 @@ async function readRecipeDatasetMetadata(filePath) {
   const fileStream = createReadStream(filePath, { encoding: filePath.endsWith(".gz") ? undefined : "utf8" });
   const input = filePath.endsWith(".gz") ? fileStream.pipe(createGunzip()) : fileStream;
   const lines = readline.createInterface({ input, crlfDelay: Infinity });
-  const wantedKeys = new Set(["datasetVersionId", "gtnhVersion", "generatedAt", "sourceInfo"]);
+  const wantedKeys = new Set([
+    "datasetVersionId",
+    "packVersion",
+    "gtnhVersion",
+    "generatedAt",
+    "sourceInfo",
+  ]);
+
+  const hasRequiredMetadata = () =>
+    dataset.datasetVersionId !== undefined &&
+    (dataset.packVersion !== undefined || dataset.gtnhVersion !== undefined) &&
+    dataset.generatedAt !== undefined &&
+    dataset.sourceInfo !== undefined;
 
   try {
     for await (const rawLine of lines) {
@@ -133,7 +145,7 @@ async function readRecipeDatasetMetadata(filePath) {
       }
 
       dataset[key] = JSON.parse(match[2]);
-      if ([...wantedKeys].every((wantedKey) => dataset[wantedKey] !== undefined)) {
+      if (hasRequiredMetadata()) {
         break;
       }
     }
@@ -143,13 +155,11 @@ async function readRecipeDatasetMetadata(filePath) {
     fileStream.destroy();
   }
 
-  for (const key of wantedKeys) {
-    if (dataset[key] === undefined) {
-      // P-14 tail: the reader only accepted the hand-rolled per-line format
-      // (and the one-line compacted rewrite). Accept any JSON shape so a
-      // minified/compact dataset never becomes an unfixable "Missing …" error.
-      return await readDatasetMetadataWhole(filePath, dataset, wantedKeys);
-    }
+  if (!hasRequiredMetadata()) {
+    // P-14 tail: the reader only accepted the hand-rolled per-line format
+    // (and the one-line compacted rewrite). Accept any JSON shape so a
+    // minified/compact dataset never becomes an unfixable "Missing …" error.
+    return await readDatasetMetadataWhole(filePath, dataset, wantedKeys);
   }
 
   return dataset;
@@ -174,10 +184,13 @@ async function readDatasetMetadataWhole(filePath, fallback, wantedKeys) {
     }
   }
 
-  for (const key of wantedKeys) {
+  for (const key of ["datasetVersionId", "generatedAt", "sourceInfo"]) {
     if (dataset[key] === undefined) {
       throw new Error(`Missing ${key} in ${filePath}.`);
     }
+  }
+  if (dataset.packVersion === undefined && dataset.gtnhVersion === undefined) {
+    throw new Error(`Missing packVersion in ${filePath}.`);
   }
 
   return dataset;

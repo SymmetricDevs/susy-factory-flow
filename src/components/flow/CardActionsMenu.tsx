@@ -1,20 +1,17 @@
 "use client";
 import { useState } from "react";
-import { Copy, Menu, Plus, RefreshCw, Skull, Trash2 } from "lucide-react";
+import { Copy, Menu, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { MenuShell } from "./EnergyHatchMenu";
 export function CardActionsMenu({
   onDelete,
   onClone,
   onRefactor,
   onAddRecipe,
-  onChangeMob,
 }: {
   onDelete: () => void;
   onClone: () => void;
   onRefactor: () => void;
   onAddRecipe?: () => void;
-  /** An Extreme Entity Crusher swaps the spawner in its controller slot. */
-  onChangeMob?: () => void;
 }) {
   const [anchor, setAnchor] = useState<{ x: number; top: number; bottom: number; hangsFrom?: Element }>();
   return (
@@ -60,7 +57,6 @@ export function CardActionsMenu({
             }}
           >
             {[
-              ...(onChangeMob ? [{ label: "Change mob", icon: Skull, run: onChangeMob }] : []),
               { label: "Clone node", icon: Copy, run: onClone },
               { label: "Replace the recipe", icon: RefreshCw, run: onRefactor },
               ...(onAddRecipe

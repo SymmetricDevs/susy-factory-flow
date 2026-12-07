@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gtnhFuelProfiles } from "@/lib/model/fuels";
+import { DEFAULT_FUEL_PROFILE_ID, susyFuelProfiles } from "@/lib/model/fuels";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject } from "@/lib/model/types";
 import { calculateThroughput } from "./throughput";
 import { calculateSelectionFlow } from "./selection-flow";
@@ -89,8 +89,8 @@ function makeChainProject(): FactoryProject {
         resourceId: "plate",
       },
     ],
-    fuelProfiles: gtnhFuelProfiles,
-    selectedFuelProfileId: "biodiesel",
+    fuelProfiles: susyFuelProfiles,
+    selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
   };
 }
 

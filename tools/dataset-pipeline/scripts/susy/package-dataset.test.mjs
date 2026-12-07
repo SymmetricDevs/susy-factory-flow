@@ -34,7 +34,7 @@ async function writeFixture() {
   await writeDatasetJson(path.join(datasetDir, "recipes.json"), {
     schemaVersion: 1,
     datasetVersionId: "stable-fixture",
-    gtnhVersion: "1.0.0",
+    packVersion: "1.0.0",
     sourceInfo: { sourceId: "susy-oracle", generatedAt: "2026-10-30T00:00:00.000Z" },
     resources: [{ id: "minecraft:stone" }],
     recipes: [

@@ -43,7 +43,7 @@ async function discoverVersions() {
     const manifest = JSON.parse(await fs.readFile(path.join(repoRoot, "public", "datasets", "susy", "datasets.manifest.json"), "utf8"));
     discovered.push(...(manifest.versions ?? []).map((version) => ({
       id: version.id,
-      name: version.gtnhVersion,
+      name: version.packVersion ?? version.gtnhVersion ?? version.id,
       date: version.publishedAt,
       size: "published",
       local: false,

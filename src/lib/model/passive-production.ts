@@ -371,7 +371,7 @@ const HARVEST_UNIT_POWER_INCREASE = 0.5;
 const INDUSTRIAL_FARM_SIMULATED_STORAGE = 200;
 /** `TileEntityCropSticks.MAX_LIKED_BIOME_TAG_COUNT` = 2, each worth 14. */
 const CROP_BIOME_BONUS_PER_TAG = 14;
-/** `MTEIndustrialFarm`: MIN_CASING_TIER = MV, MAX_CASING_TIER = UXV. */
+/** `MTEIndustrialFarm`: MIN_CASING_TIER = MV, MAX_CASING_TIER = OpV. */
 const SEED_BED_MIN_TIER_INDEX = 2;
 const SEED_BED_MAX_TIER_INDEX = 13;
 /** `MTECropManager` is registered LV through UV. */
@@ -382,7 +382,7 @@ const OVERCLOCK_UNIT_MIN_TIER_INDEX = 7;
 const MAX_OVERCLOCKS = 6;
 
 const VOLTAGE_TIER_NAMES = [
-  "ULV", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "UXV",
+  "ULV", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "OpV",
 ];
 
 /** `cropsnh_tooltip.cropManager.name.<tier>` from the mod's lang file. */
@@ -925,7 +925,7 @@ function enrichCropProductionRecipe(recipe: Recipe): Recipe {
       analyticStats
         ? "Rates use the exact CropsNH growth and gain formulas from the game (256-tick cycles, nutrient supply vs Tier x 10 demand, dropChance x 1.03^Gain drop rounds). Machine count = number of planted crops. Resistance does not affect steady-state rates."
         : recipe.runtimeCalculation?.status === "computed"
-          ? "Crop production uses GTNH runtime baseline data when a matching oracle variant exists; unmatched controls fall back to passive averages."
+          ? "Crop production uses runtime baseline data when a matching variant exists; unmatched controls fall back to passive averages."
           : "Crop production controls are best-effort passive averages. Seed count multiplies output without adding power draw.",
     ),
   };
@@ -1223,7 +1223,7 @@ function enrichBeeProductionRecipe(recipe: Recipe): Recipe {
     notes: withPassiveProductionNote(
       recipe.notes,
       recipe.runtimeCalculation?.status === "computed"
-        ? "Bee production uses GTNH runtime baseline data when a matching oracle variant exists; unmatched controls fall back to Forestry production modifiers."
+        ? "Bee production uses runtime baseline data when a matching variant exists; unmatched controls fall back to production modifiers."
         : "Bee production controls are best-effort averages based on Forestry production chance modifiers.",
     ),
   };
@@ -1528,11 +1528,7 @@ function megaApiaryControls(): MachineConfigControl[] {
 }
 
 /**
- * Every speed allele in the pack: Forestry `EnumAllele.Speed` (0.3 to 1.7)
- * plus MagicBees' Blinding (2.0). GTNH Forestry's `Bee.getFinalChance` is
- * `2.8 * chance^0.52 * (prodMod + t)^0.52 * speed^0.37 / 100`, so the gene is
- * a plain output factor independent of the housing and the product, and the
- * dataset bakes every chance at speed 1 (Normal).
+ * Bee speed gene factors (0.3 to 2.0), normalized against a speed 1 baseline.
  */
 const BEE_SPEED_GENES: Array<{ key: string; label: string; value: number }> = [
   { key: "slowest", label: "Slowest", value: 0.3 },
@@ -1722,7 +1718,7 @@ function ic2CropStatsEffect(
   stats: CropStatsPreset,
   profile: Ic2CropSimulationProfile,
 ): Pick<MachineConfigTierOption, "durationMultiplier" | "outputMultiplier"> {
-  // Mirrors GTNH EIG's IC2 crop approximation: gain changes drop rounds, growth changes tick cycles.
+  // Crop stats approximation: gain changes drop rounds, growth changes tick cycles.
   const baselineCycles = ic2AverageGrowthCycles(profile.baselineStats, profile);
   const cycles = ic2AverageGrowthCycles(stats, profile);
   const durationMultiplier = cycles > 0 && baselineCycles > 0 ? cycles / baselineCycles : 1;

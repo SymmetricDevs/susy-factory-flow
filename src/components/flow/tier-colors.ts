@@ -7,7 +7,7 @@ type VoltageTier = Exclude<MachineTier, "DEMO">;
  * EnumChatFormatting code): ULV red, LV dark green, MV gold, HV yellow, EV
  * dark gray, IV blue, LuV light purple, ZPM aqua - then the underlined ranks,
  * which REUSE earlier colours and are told apart by the underline exactly as
- * the game does (UV is LV's green underlined, UMV is ULV's red, UXV is UHV's
+ * the game does (UV is LV's green underlined, UMV is ULV's red, OpV is UHV's
  * dark red). Borders and shadows are the colour at 55%, text flips black on
  * the light backgrounds.
  */
@@ -28,6 +28,6 @@ export const GT_TIER_COLORS: Record<
   UEV: { background: "#AA00AA", border: "#5E005E", text: "#ffffff", shadow: "#5E005E", underline: true },
   UIV: { background: "#0000AA", border: "#00005E", text: "#ffffff", shadow: "#00005E", underline: true },
   UMV: { background: "#FF5555", border: "#8C2F2F", text: "#ffffff", shadow: "#8C2F2F", underline: true },
-  UXV: { background: "#AA0000", border: "#5E0000", text: "#ffffff", shadow: "#5E0000", underline: true },
+  OpV: { background: "#AA0000", border: "#5E0000", text: "#ffffff", shadow: "#5E0000", underline: true },
   MAX: { background: "#FFFFFF", border: "#8C8C8C", text: "#111111", shadow: "#8C8C8C", underline: true },
 };

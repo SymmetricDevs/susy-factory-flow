@@ -17,7 +17,6 @@ coverage
 *.local.*
 .env*
 dev-server*.log
-public/datasets/gtnh
 public/datasets/susy
 tools/dataset-pipeline/susy-hei-oracle/build
 tools/dataset-pipeline/susy-hei-oracle/.gradle

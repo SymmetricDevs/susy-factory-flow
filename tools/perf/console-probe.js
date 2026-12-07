@@ -74,7 +74,7 @@
     );
     console.log(
       "board view:         ",
-      localStorage.getItem("gtnh-factory-flow-board-view"),
+      localStorage.getItem("susy-factory-flow-board-view"),
     );
     console.log("zoom:               ", (() => {
       const viewport = document.querySelector(".react-flow__viewport");

@@ -3,8 +3,8 @@
 # the susy-hei-oracle mod (HEI icon rendering + SusyCore /recipemapdump) and
 # normalizes the resulting dump into a planner RecipeDataset.
 #
-# Modeled on run-gtnh-oracle-export.sh; simplified because SUSY exports run
-# against a locally installed instance rather than a CI-downloaded pack.
+# Runs against a locally installed Supersymmetry instance or bootstraps a
+# barebone client when none is present.
 #
 # Required environment: none. The instance is resolved in this order:
 #   1. SUSY_INSTANCE_DIR (explicit, validated)

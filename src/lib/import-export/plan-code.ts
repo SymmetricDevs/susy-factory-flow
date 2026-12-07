@@ -18,10 +18,11 @@ import { FactoryJsonError, parseFactoryProjectJson } from "./factory-json";
  */
 
 /** The code's first characters: what it is, and which way it was packed. */
-const CODE_PREFIX = "gtnh1.";
+const CODE_PREFIX = "susy1.";
+const LEGACY_CODE_PREFIXES = ["gtnh1."];
 
 /**
- * Where a code sits in a link: `https://gtnhplanner.com/#p=<code>`. Not
+ * Where a code sits in a link: `<SITE_URL>/#p=<code>`. Not
  * "plan": `?plan=` is already a community post's link.
  */
 export const PLAN_CODE_HASH_KEY = "p";
@@ -90,14 +91,17 @@ export async function decodePlanCode(text: string): Promise<FactoryProject> {
   const compact = text.replace(/\s+/g, "");
   const hashAt = compact.indexOf("#");
   const code = (hashAt >= 0 ? readPlanCodeFromHash(compact.slice(hashAt)) : undefined) ?? compact;
-  if (!code.startsWith(CODE_PREFIX)) {
+  const prefix = [CODE_PREFIX, ...LEGACY_CODE_PREFIXES].find((candidate) =>
+    code.startsWith(candidate),
+  );
+  if (!prefix) {
     throw new FactoryJsonError(
       "That is not a copied plan. Use Copy plan on the plan bar to make one.",
     );
   }
   let json: string;
   try {
-    const bytes = fromBase64Url(code.slice(CODE_PREFIX.length));
+    const bytes = fromBase64Url(code.slice(prefix.length));
     const unpacked = await pipeThrough(bytes, new DecompressionStream("deflate-raw"));
     json = new TextDecoder().decode(unpacked);
   } catch {

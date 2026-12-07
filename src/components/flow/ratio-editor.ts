@@ -1,4 +1,4 @@
-export const RATIO_EDITOR_EVENT = "gtnh:ratio-editor";
+export const RATIO_EDITOR_EVENT = "susy:ratio-editor";
 export interface RatioEditorRequest {
   storageId: string;
 }

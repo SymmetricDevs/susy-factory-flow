@@ -160,7 +160,7 @@ function formatCompact(value: number): string {
 const MENU_MAX_HEIGHT = 520;
 const MENU_ROW_HEIGHT = 40;
 
-const TIER_ORDER = ["NONE", "ULV", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "UXV", "MAX"];
+const TIER_ORDER = ["NONE", "ULV", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV", "UHV", "UEV", "UIV", "UMV", "OpV", "MAX"];
 const tierRank = (tier: string | undefined) => {
   const index = TIER_ORDER.indexOf(tier ?? "NONE");
   return index < 0 ? TIER_ORDER.length : index;

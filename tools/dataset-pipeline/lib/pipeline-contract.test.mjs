@@ -7,15 +7,15 @@ import { parseRecipeDatasetJson, parseDatasetManifestJson } from "../../../src/l
 import { recipeDatasetSchema, datasetManifestSchema } from "../../../src/lib/datasets/schemas";
 import { DatasetJsonError } from "../../../src/lib/import-export/dataset-json";
 
-const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "gtnh-contract-"));
+const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "susy-contract-"));
 
 describe("pipeline ↔ dataset schema contract", () => {
   it("accepts a writer-produced dataset that keeps oreDictionary (P-14)", async () => {
     const dataset = {
       schemaVersion: 1,
       datasetVersionId: "stable-contract",
-      gtnhVersion: "1.16.0",
-      sourceInfo: { sourceId: "gtnh-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
+      packVersion: "1.16.0",
+      sourceInfo: { sourceId: "susy-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
       resources: [],
       recipes: [
         {
@@ -48,8 +48,8 @@ describe("pipeline ↔ dataset schema contract", () => {
     const dataset = {
       schemaVersion: 1,
       datasetVersionId: "stable-stream",
-      gtnhVersion: "1.16.0",
-      sourceInfo: { sourceId: "gtnh-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
+      packVersion: "1.16.0",
+      sourceInfo: { sourceId: "susy-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
       recipes: [],
       oreDictionary: Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`item${index}`, [String(index)]])),
       recipeMaps: [],
@@ -72,7 +72,7 @@ describe("pipeline ↔ dataset schema contract", () => {
           publishedAt: "2026-10-29T00:00:00.000Z",
           manifestPath: "/datasets/susy/datasets.manifest.json",
           recipeDatasetPath: "/datasets/susy/stable-x/recipes.json.gz",
-          sourceInfo: { sourceId: "gtnh-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
+          sourceInfo: { sourceId: "susy-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
         },
       ],
     };
@@ -89,7 +89,7 @@ describe("pipeline ↔ dataset schema contract", () => {
       versions: [
         {
           id: "stable-x",
-          gtnhVersion: "1.16.0",
+          packVersion: "1.16.0",
           channel: "stable",
           publishedAt: "2026-10-29T00:00:00.000Z",
           manifestPath: "/datasets/susy/datasets.manifest.json",
@@ -98,7 +98,7 @@ describe("pipeline ↔ dataset schema contract", () => {
           recipeIndexPath: "/datasets/susy/stable-x/recipe-index.json.gz",
           recipeLookupIndexPath: "/datasets/susy/stable-x/recipe-lookup-index.json.gz",
           checksumSha256: "abc",
-          sourceInfo: { sourceId: "gtnh-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
+          sourceInfo: { sourceId: "susy-oracle", generatedAt: "2026-10-29T00:00:00.000Z" },
         },
       ],
     };

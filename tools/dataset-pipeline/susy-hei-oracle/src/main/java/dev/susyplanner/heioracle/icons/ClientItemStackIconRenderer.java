@@ -26,8 +26,8 @@ import java.util.Map;
 
 /**
  * Renders an ItemStack exactly as HEI draws it (vanilla RenderItem driven by
- * HEI's ItemStackRenderer) into an offscreen framebuffer and exports a PNG.
- * Mirrors the GTNH oracle ClientItemStackIconRenderer, adapted to Forge 1.12.2.
+ * HEI's ItemStackRenderer) into an offscreen framebuffer and exports a PNG for
+ * Forge 1.12.2.
  */
 public final class ClientItemStackIconRenderer {
 

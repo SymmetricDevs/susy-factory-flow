@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { writeFileAtomic, writeFileAtomicJson } from "./atomic-write.mjs";
 
-const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "gtnh-atomic-"));
+const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "susy-atomic-"));
 
 afterEach(async () => {
   await fsp.rm(tempDir, { recursive: true, force: true });

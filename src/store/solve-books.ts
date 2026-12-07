@@ -65,13 +65,18 @@ let lastSolveProjectId: string | undefined;
  * (the project in the store IS the pending plan) until `solveBooksNow` is
  * called. A browser preference, never part of the plan.
  */
-const AUTO_SOLVE_KEY = "gtnh-factory-flow.auto-solve.v1";
+const AUTO_SOLVE_KEY = "susy-factory-flow.auto-solve.v1";
+const LEGACY_AUTO_SOLVE_KEY = "gtnh-factory-flow.auto-solve.v1";
 let autoSolve = readAutoSolve();
 const autoSolveListeners = new Set<() => void>();
 
 function readAutoSolve(): boolean {
   try {
-    return typeof localStorage === "undefined" || localStorage.getItem(AUTO_SOLVE_KEY) !== "off";
+    if (typeof localStorage === "undefined") {
+      return true;
+    }
+    const value = localStorage.getItem(AUTO_SOLVE_KEY) ?? localStorage.getItem(LEGACY_AUTO_SOLVE_KEY);
+    return value !== "off";
   } catch {
     return true;
   }

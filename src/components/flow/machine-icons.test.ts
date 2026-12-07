@@ -25,7 +25,7 @@ describe("machineIconAtTier", () => {
     // Every GT tier ranks, UMV included: a card past the ladder's top keeps
     // the top variant instead of falling to the bottom (a 2026-09-06 slip).
     expect(machineIconAtTier(entry, "UMV")?.id).toBe("advanced-iii");
-    expect(machineIconAtTier(entry, "UXV")?.id).toBe("advanced-iii");
+    expect(machineIconAtTier(entry, "OpV")?.id).toBe("advanced-iii");
     expect(machineIconAtTier(entry, "MAX")?.id).toBe("advanced-iii");
   });
   it("falls to the lowest variant below the family's range, and to the face without a list", () => {

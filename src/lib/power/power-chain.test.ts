@@ -4,104 +4,123 @@ import { calculateThroughput } from "@/lib/solver/throughput";
 import { closeBoundaries } from "@/lib/solver/close-boundaries";
 import { buildPowerRecipe } from "./power-recipe";
 
-/**
- * The workbook's own Fluid Reactor scenario, WIRED and SOLVED end to end:
- * one IC2 reactor (design 2, 1,380 L/s hot coolant) into one Large Heat
- * Exchanger (tier 1) - which the sheet prints as 13,800 L/t of superheated
- * steam - coolant looping back, and the steam into eight Large HP Steam
- * Turbines (Shadow Metal / Small / tight / optimal: 1,600 L/t and 1,520
- * EU/t each). The books must carry the sheet's numbers across the wires.
- */
-function node(id: string, recipeId: string, machineCount = 1, settings?: Record<string, string>) {
-  return {
-    id,
-    recipeId,
-    machineCount,
-    parallel: 1,
-    overclockTier: "LV",
-    enabled: true,
-    position: { x: 0, y: 0 },
-    machineConfigTiers: settings,
-  };
-}
+describe("SuSy / GTCEu power chains through the LP solver", () => {
+  it("carries Large Bronze Boiler -> Large Steam Turbine at exact steam and EU/t rates", () => {
+    const boilerSettings = { fuel: "coke", throttle: "100", water: "distilled" };
+    const turbineSettings = { rotor: "tungstensteel" };
 
-describe("power chain against the workbook", () => {
-  it("carries reactor -> LHE -> HP turbines at the sheet's printed rates", () => {
-    const reactorSettings = { design: "design-2" };
-    const lheSettings = { fluid: "Hot Coolant", intake: "1380", tier: "1" };
-    const turbineSettings = {
-      rotor: "Shadow Metal",
-      size: "Small",
-      fitting: "tight",
-      flowMode: "optimal",
-    };
-    const recipes = [
-      buildPowerRecipe("ic2-fluid-reactor", reactorSettings, "r-reactor")!,
-      buildPowerRecipe("large-heat-exchanger", lheSettings, "r-lhe")!,
-      buildPowerRecipe("large-hp-steam-turbine", turbineSettings, "r-turbine")!,
-    ];
+    const rBoiler = buildPowerRecipe("large-bronze-boiler", boilerSettings, "p:boiler")!;
+    const rTurbine = buildPowerRecipe("large-steam-turbine", turbineSettings, "p:turbine")!;
 
-    // The synthesized recipes alone must already speak the sheet's numbers.
-    expect(recipes[1].outputs.find((o) => o.id === "ic2superheatedsteam")?.amount).toBeCloseTo(
-      276_000,
-    );
-    expect(recipes[2].inputs.find((i) => i.id === "ic2superheatedsteam")?.amount).toBeCloseTo(
-      32_000,
-    );
-    expect(recipes[2].power?.euPerTick).toBe(1520);
+    expect(rBoiler).toBeDefined();
+    expect(rTurbine).toBeDefined();
+    expect(rBoiler.outputs.find((o) => o.id === "steam")?.amount).toBeCloseTo(16_000, 1);
 
     const project = {
       schemaVersion: PROJECT_SCHEMA_VERSION,
-      id: "power-chain",
-      name: "power-chain",
-      recipes,
+      id: "power-chain-steam",
+      name: "Boiler to Steam Turbine",
+      recipes: [rBoiler, rTurbine],
       nodes: [
-        node("reactor", "r-reactor", 1, reactorSettings),
-        node("lhe", "r-lhe", 1, lheSettings),
-        node("turbine", "r-turbine", 8, turbineSettings),
+        {
+          id: "n-boiler",
+          recipeId: rBoiler.id,
+          machineCount: 7,
+          parallel: 1,
+          overclockTier: "LV",
+          machineConfigTiers: boilerSettings,
+          enabled: true,
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: "n-turbine",
+          recipeId: rTurbine.id,
+          machineCount: 1,
+          parallel: 1,
+          overclockTier: "HV",
+          machineConfigTiers: turbineSettings,
+          enabled: true,
+          position: { x: 300, y: 0 },
+        },
       ],
       edges: [
         {
-          id: "e-hot",
-          source: "reactor",
-          target: "lhe",
-          resourceKind: "fluid" as const,
-          resourceId: "ic2hotcoolant",
-        },
-        {
-          id: "e-cold",
-          source: "lhe",
-          target: "reactor",
-          resourceKind: "fluid" as const,
-          resourceId: "ic2coolant",
-        },
-        {
-          id: "e-sh",
-          source: "lhe",
-          target: "turbine",
-          resourceKind: "fluid" as const,
-          resourceId: "ic2superheatedsteam",
+          id: "e-steam",
+          source: "n-boiler",
+          target: "n-turbine",
+          resourceKind: "fluid",
+          resourceId: "steam",
         },
       ],
       fuelProfiles: [],
     } as unknown as FactoryProject;
 
-    // The board rules are gone; this exam is about the chain, not the
-    // boundary, so it closes the boundary itself the way the rules used to.
     const result = calculateThroughput(
       closeBoundaries(project, { inputs: "all", outputs: "all" }),
       { generatedAt: "fixed" },
     );
+    const turbine = result.nodes["n-turbine"];
+    expect(turbine.utilization).toBeCloseTo(1);
+    expect(turbine.outputs["power:eu"]?.amountPerSecond).toBeCloseTo(2048 * 20);
+    expect(result.edges["e-steam"].transferredPerSecond).toBeCloseTo(102_400, 0);
+  });
 
-    // Everything runs flat out: 276,000 L/s of steam covers the turbines'
-    // 256,000 with room to spare, and free outputs carry the surplus.
-    expect(result.nodes["reactor"].utilization).toBeCloseTo(1);
-    expect(result.nodes["lhe"].utilization).toBeCloseTo(1);
-    expect(result.nodes["turbine"].utilization).toBeCloseTo(1);
-    // The coolant loop at the sheet's 1,380 L/s, both directions.
-    expect(result.edges["e-hot"].transferredPerSecond).toBeCloseTo(1380);
-    expect(result.edges["e-cold"].transferredPerSecond).toBeCloseTo(1380);
-    // Eight turbines at their 1,600 L/t optimal = 256,000 L/s off the wire.
-    expect(result.edges["e-sh"].transferredPerSecond).toBeCloseTo(256_000);
+  it("carries Fusion Reactor -> Large Plasma Turbine for Helium Plasma", () => {
+    const fusionSettings = { mark: "mk1", plasma: "plasma.helium", mode: "plasma" };
+    const turbineSettings = { plasma: "plasma.helium", rotor: "tungstensteel" };
+
+    const rFusion = buildPowerRecipe("fusion-reactor", fusionSettings, "p:fusion")!;
+    const rTurbine = buildPowerRecipe("large-plasma-turbine", turbineSettings, "p:pturb")!;
+
+    expect(rFusion.power?.euPerTick).toBe(-4096);
+    expect(rFusion.outputs.find((o) => o.id === "plasma.helium")?.amount).toBeCloseTo(156.25, 4);
+    expect(rTurbine.inputs.find((i) => i.id === "plasma.helium")).toBeDefined();
+
+    const project = {
+      schemaVersion: PROJECT_SCHEMA_VERSION,
+      id: "power-chain-fusion",
+      name: "Fusion to Plasma Turbine",
+      recipes: [rFusion, rTurbine],
+      nodes: [
+        {
+          id: "n-fusion",
+          recipeId: rFusion.id,
+          machineCount: 1,
+          parallel: 1,
+          overclockTier: "LuV",
+          machineConfigTiers: fusionSettings,
+          enabled: true,
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: "n-pturb",
+          recipeId: rTurbine.id,
+          machineCount: 1,
+          parallel: 1,
+          overclockTier: "LuV",
+          machineConfigTiers: turbineSettings,
+          enabled: true,
+          position: { x: 300, y: 0 },
+        },
+      ],
+      edges: [
+        {
+          id: "e-plasma",
+          source: "n-fusion",
+          target: "n-pturb",
+          resourceKind: "fluid",
+          resourceId: "plasma.helium",
+        },
+      ],
+      fuelProfiles: [],
+    } as unknown as FactoryProject;
+
+    const result = calculateThroughput(
+      closeBoundaries(project, { inputs: "all", outputs: "all" }),
+      { generatedAt: "fixed" },
+    );
+    expect(result.nodes["n-pturb"].utilization).toBeCloseTo(1);
+    expect(result.nodes["n-pturb"].outputs["power:eu"]?.amountPerSecond).toBeCloseTo(16384 * 20);
+    expect(result.edges["e-plasma"].transferredPerSecond).toBeCloseTo(10 / 3, 2);
   });
 });

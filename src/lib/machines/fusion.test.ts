@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FUSION_MACHINES,
-  fusionParallels,
+  getFusionMachine,
   getFusionRecipeMark,
   getFusionStartupEu,
 } from "./fusion";
@@ -17,58 +17,53 @@ import { getSharedMachineHandlers } from "@/lib/model/shared-machine";
 import { normalizeLoadedProject } from "@/lib/model/project-normalize";
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 const helium: Recipe = {
   id: "helium",
-  name: "Fusion Reactor: Helium Plasma",
+  name: "Helium Plasma",
   machineType: "Fusion Reactor",
-  minimumTier: "EV",
+  minimumTier: "LuV",
   durationTicks: 16,
-  eut: 1920,
+  eut: 4096,
   inputs: [
     { kind: "fluid", id: "deuterium", amount: 125 },
-    { kind: "fluid", id: "helium-3", amount: 125 },
+    { kind: "fluid", id: "tritium", amount: 125 },
   ],
   outputs: [{ kind: "fluid", id: "plasma.helium", amount: 125 }],
-  metadata: { fusionStartupEu: 60_000_000 },
+  metadata: { fusionEuToStart: 40_000_000 },
   machineHandlers: FUSION_MACHINES.map((m) => ({
     id: slug(m.name),
     label: m.name,
     machineType: m.name,
-    kind: m.compact ? "single" : "multiblock",
-    minimumTier: "EV",
+    kind: "multiblock",
+    minimumTier: "LuV",
   })),
   runtimeCalculation: {
     status: "computed",
     oracleEligible: true,
     sourceKind: "gregtech-overclock-calculator",
     variants: [
-      { id: "bad", label: "EV", overclockTier: "EV", durationTicks: 1, eut: 999999, parallel: 1 },
+      { id: "bad", label: "LuV", overclockTier: "LuV", durationTicks: 1, eut: 999999, parallel: 1 },
     ],
   },
 };
+
 const node = (i: number): FactoryNode => ({
   id: "fusion",
   recipeId: "helium",
   machineHandlerId: slug(FUSION_MACHINES[i].name),
-  overclockTier: "EV",
+  overclockTier: "LuV",
   machineCount: 1,
   parallel: 1,
   enabled: true,
   position: { x: 0, y: 0 },
 });
 
-describe("fusion reactor rules from GT5U and the 2.9 workbook", () => {
+describe("GTCEu Fusion Reactor Mark 1-3 rules", () => {
   it.each([
-    [0, 156.25, 1920, 1, 0],
-    [1, 312.5, 3840, 1, 1],
-    [2, 625, 7680, 1, 2],
-    [3, 10000, 122880, 1, 3],
-    [4, 40000, 491520, 1, 4],
-    [5, 10000, 122880, 64, 0],
-    [6, 40000, 491520, 128, 1],
-    [7, 120000, 1474560, 192, 2],
-    [8, 2560000, 31457280, 256, 3],
-    [9, 12800000, 157286400, 320, 4],
+    [0, 156.25, 4096, 1, 0],
+    [1, 312.5, 8192, 1, 1],
+    [2, 625, 16384, 1, 2],
   ])("helium on controller %i: %s L/s, %s EU/t", (i, output, draw, parallels, steps) => {
     const n = node(i);
     const applied = applyMachineHandlerToRecipe(helium, n);
@@ -93,7 +88,7 @@ describe("fusion reactor rules from GT5U and the 2.9 workbook", () => {
     expect(
       getOverclockedRecipeStats(helium, {
         ...n,
-        overclockTier: "MAX",
+        overclockTier: "UV",
         hatchVoltageTier: "ULV",
         hatchAmps: 0,
         powerEuT: 0,
@@ -106,48 +101,53 @@ describe("fusion reactor rules from GT5U and the 2.9 workbook", () => {
   });
 
   it("offers only reactor marks that can run the recipe, including voltage gates", () => {
-    const recipe = { ...helium, metadata: { fusionStartupEu: 750_000_000 } };
+    const recipe = { ...helium, metadata: { fusionEuToStart: 280_000_000 } };
     const handlers = getRecipeMachineHandlers(recipe);
     expect(handlers.map((h) => h.label)).toEqual(
-      FUSION_MACHINES.filter((m) => m.mark >= 4).map((m) => m.name),
+      FUSION_MACHINES.filter((m) => m.mark >= 2).map((m) => m.name),
     );
-    expect(applyMachineHandlerToRecipe(recipe, node(0)).machineType).toBe("FusionTech MK IV");
-    expect(getFusionRecipeMark({ ...recipe, eut: 7_864_320 })).toBe(5);
+    expect(applyMachineHandlerToRecipe(recipe, node(0)).machineType).toBe(
+      "Fusion Reactor Computer Mark 2",
+    );
+    expect(getFusionRecipeMark({ ...recipe, eut: 491520 })).toBe(3);
   });
 
-  it("distinguishes inclusive startup tiering from strict compact parallel thresholds", () => {
+  it("gates startup thresholds at Mark 1/2/3 limits (160M / 320M / 640M EU)", () => {
     for (const [mark, limit] of [
       [1, 160e6],
       [2, 320e6],
       [3, 640e6],
-      [4, 5120e6],
     ]) {
-      expect(getFusionRecipeMark({ ...helium, metadata: { fusionStartupEu: limit } })).toBe(mark);
-      expect(getFusionRecipeMark({ ...helium, metadata: { fusionStartupEu: limit + 1 } })).toBe(
+      expect(getFusionRecipeMark({ ...helium, metadata: { fusionEuToStart: limit } })).toBe(mark);
+      expect(getFusionRecipeMark({ ...helium, metadata: { fusionEuToStart: limit + 1 } })).toBe(
         mark + 1,
       );
-      expect(fusionParallels(5, true, limit - 1) - fusionParallels(5, true, limit)).toBe(64);
     }
   });
 
-  it("repairs old metadata by exact recipe shape, never by output name", () => {
-    expect(getFusionStartupEu({ ...helium, metadata: undefined })).toBe(60_000_000);
-    expect(
-      getFusionStartupEu({ ...helium, metadata: undefined, durationTicks: 999 }),
-    ).toBeUndefined();
+  it("reads both GTCEu fusionEuToStart and legacy fusionStartupEu metadata", () => {
+    expect(getFusionStartupEu({ ...helium, metadata: undefined })).toBeUndefined();
+    expect(getFusionStartupEu({ ...helium, metadata: { fusionEuToStart: 40_000_000 } })).toBe(
+      40_000_000,
+    );
     expect(getFusionStartupEu({ ...helium, metadata: { fusionStartupEu: 42 } })).toBe(42);
   });
 
-  it("does not treat unrelated fusion crafting or power cards as fusion reactors", () => {
-    expect(
-      getFusionRecipeMark({ machineType: "Draconic Evolution Fusion Crafter" }),
-    ).toBeUndefined();
-    const power = { ...helium, power: { sourceId: "fusion-reactor", euPerTick: -1920, stats: [] } };
-    expect(getOverclockedRecipeStats(power, node(4)).eut).toBe(1920);
+  it("supports legacy controller aliases while dropping Mark 4/5 and Compact Fusion", () => {
+    expect(getFusionMachine("Fusion Control Computer Mark I")?.mark).toBe(1);
+    expect(getFusionMachine("Fusion Control Computer Mark II")?.mark).toBe(2);
+    expect(getFusionMachine("Fusion Control Computer Mark III")?.mark).toBe(3);
+    expect(getFusionMachine("FusionTech MK IV")).toBeUndefined();
+    expect(getFusionMachine("Compact Fusion Computer MK-I Prototype")).toBeUndefined();
   });
 
-  it("keeps compact production and consumption through the real solver and saved-plan load", () => {
-    const n = node(9);
+  it("does not treat power cards as fusion reactors", () => {
+    const power = { ...helium, power: { sourceId: "fusion-reactor", euPerTick: -4096, stats: [] } };
+    expect(getOverclockedRecipeStats(power, node(2)).eut).toBe(4096);
+  });
+
+  it("keeps fusion production and consumption through the real solver and saved-plan load", () => {
+    const n = node(2);
     const project: FactoryProject = {
       schemaVersion: 1,
       id: "test",
@@ -180,16 +180,16 @@ describe("fusion reactor rules from GT5U and the 2.9 workbook", () => {
     };
     const loaded = normalizeLoadedProject(JSON.parse(JSON.stringify(project)));
     const result = calculateThroughput(loaded);
-    expect(result.nodes.fusion.euT).toBe(157286400);
-    expect(result.nodes.fusion.outputs["fluid:plasma.helium"].amountPerSecond).toBe(12800000);
+    expect(result.nodes.fusion.euT).toBe(16384);
+    expect(result.nodes.fusion.outputs["fluid:plasma.helium"].amountPerSecond).toBe(625);
     expect(result.nodes.fusion.powerStalled).toBe(false);
-    expect(result.edges.ship.transferredPerSecond / 12800000).toBeCloseTo(1, 6);
+    expect(result.edges.ship.transferredPerSecond / 625).toBeCloseTo(1, 6);
     expect(result.nodes.fusion.warnings.join(" ")).not.toContain("runtime calculation");
   });
 
   it("intersects shared fusion sections by their real controller eligibility", () => {
-    const high = { ...helium, id: "high", metadata: { fusionStartupEu: 6e9 } };
-    const shared = { ...node(9), extraRecipes: [{ recipeId: "high" }] };
+    const high = { ...helium, id: "high", metadata: { fusionEuToStart: 400_000_000 } };
+    const shared = { ...node(2), extraRecipes: [{ recipeId: "high" }] };
     expect(
       getSharedMachineHandlers(
         shared,
@@ -198,6 +198,6 @@ describe("fusion reactor rules from GT5U and the 2.9 workbook", () => {
           [high.id, high],
         ]),
       ).map((h) => h.label),
-    ).toEqual(["FusionTech MK V", "Compact Fusion Computer MK-V"]);
+    ).toEqual(["Fusion Reactor Computer Mark 3"]);
   });
 });

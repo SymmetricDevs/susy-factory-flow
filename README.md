@@ -85,41 +85,12 @@ The SUSY pipeline scripts can also be syntax-checked independently:
 for file in tools/dataset-pipeline/scripts/susy/*.mjs; do node --check "$file" || exit 1; done
 ```
 
-## Deployment Branches
+## Deployment Environments
 
-The site workflow deploys two isolated app instances from two branches:
-
-- `main` deploys the production app to port `8580` with systemd service
-  `gtnh-factory-flow.service`.
-- `develop` deploys the development app to port `8581` with systemd service
-  `gtnh-factory-flow-dev.service`.
-
-Both instances use separate release directories under `$HOME/apps/`, but share the same
-persistent dataset volume at `$HOME/data/susy-factory-flow/datasets/susy`. Each release
-gets `public/datasets/susy` as a symlink to that shared volume, so images, manifests, and
-recipe JSON are generated once and consumed by both dev and prod.
-
-## Analytics
-
-Umami is deployed through the manual `Deploy Umami` GitHub Actions workflow. It runs
-Umami and Postgres with Docker Compose on the self-hosted runner, exposed on port `8582`.
-After first login, change the default `admin` / `umami` password.
-
-The site includes the Umami script only when these build-time variables exist in
-`$HOME/apps/<deploy-name>/analytics.env` on the runner:
-
-```bash
-NEXT_PUBLIC_UMAMI_SCRIPT_URL=/umami/gtnh-stats.js
-NEXT_PUBLIC_UMAMI_HOST_URL=/umami
-NEXT_PUBLIC_UMAMI_WEBSITE_ID=<website-id-from-umami>
-```
-
-Use `$HOME/apps/gtnh-factory-flow/analytics.env` for prod and
-`$HOME/apps/gtnh-factory-flow-dev/analytics.env` for dev.
-
-The deployment workflow writes the production env file with a stable website id for
-`gtnhplanner.com`. Re-run the site deploy after first deploying Umami so Next.js includes
-the tracking script in the production build.
+Production builds run via the container configuration (`Dockerfile` / `docker-compose.yml`),
+serving the app at https://susy-factory-flow-351335628256.europe-west1.run.app with
+persistent Supersymmetry datasets under `public/datasets/susy` (or a hosted
+`NEXT_PUBLIC_SUSY_DATASET_MANIFEST_URL`).
 
 ## Supersymmetry CLI and Local Development
 
@@ -239,7 +210,7 @@ and environment files stay out of git. Publishing the source should not require 
 the recipe dataset or rendered icons. The hosted app still needs either the server symlink
 described above or a public `NEXT_PUBLIC_SUSY_DATASET_MANIFEST_URL`.
 
-Code is licensed under the MIT License. GTNH, Minecraft, mod assets, generated recipe
+Code is licensed under the MIT License. Supersymmetry, Minecraft, mod assets, generated recipe
 datasets, textures, and icons are not included in this repository and remain under their
 respective owners' licenses.
 
@@ -313,8 +284,9 @@ should consume only the normalized dataset model, never raw exporter output.
 
 ## Credits
 
-This project started as a fork of []() which is in turn a fork of 
-[Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow) and has
-since diverged into an independent codebase, developed and deployed separately at
-[](). The original work is MIT licensed and that
-copyright is retained in `LICENSE`.
+This project started as a fork of
+[jackwrichards/gtnh-factory-flow](https://github.com/jackwrichards/gtnh-factory-flow) (itself
+a fork of [Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow))
+and has since diverged into an independent Supersymmetry planner deployed at
+https://susy-factory-flow-351335628256.europe-west1.run.app. The original work is MIT
+licensed and that copyright is retained in `LICENSE`.

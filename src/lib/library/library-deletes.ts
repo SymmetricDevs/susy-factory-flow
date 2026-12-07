@@ -9,7 +9,10 @@
  * the other devices. Its own module so the design store and the sync engine
  * can both import it without importing each other.
  */
-const PENDING_DELETES_KEY = "gtnh-factory-flow.library-pending-deletes.v1";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
+
+const PENDING_DELETES_KEY = "susy-factory-flow.library-pending-deletes.v1";
+const LEGACY_PENDING_DELETES_KEY = "gtnh-factory-flow.library-pending-deletes.v1";
 
 export interface PendingDeletes {
   designs: string[];
@@ -18,7 +21,11 @@ export interface PendingDeletes {
 
 export function readPendingDeletes(): PendingDeletes {
   try {
-    const raw = window.localStorage.getItem(PENDING_DELETES_KEY);
+    const raw = readMigratedStorageItem(
+      window.localStorage,
+      PENDING_DELETES_KEY,
+      LEGACY_PENDING_DELETES_KEY,
+    );
     if (!raw) {
       return { designs: [], folders: [] };
     }

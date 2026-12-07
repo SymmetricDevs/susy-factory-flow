@@ -10,7 +10,7 @@ import type { MachineTier } from "@/lib/model/types";
  * typically take up to two of them. The TecTech families are EXOTIC: one
  * hatch replaces the pair and carries its whole rating - Multi-Amp hatches
  * at 4/16/64 A from EV up, Laser Target hatches from 256 A at IV all the
- * way to 16,777,216 A at UXV. The game allows exactly ONE exotic hatch
+ * way to 16,777,216 A at OpV. The game allows exactly ONE exotic hatch
  * (`checkExoticAndNormalEnergyHatches`), and `getMaxInputVoltageMulti`
  * sums hatch VOLTAGES only, so an exotic hatch's amps never raise the
  * "parallels per voltage tier" ordinal the way a second regular hatch does.
@@ -152,7 +152,7 @@ export const ENERGY_HATCH_TYPES: EnergyHatchType[] = [
     chip: "16MA",
     amps: 16777216,
     exotic: true,
-    minTier: "UXV",
+    minTier: "OpV",
     resourceId: "gregtech:gt.blockmachines@16025",
   },
 ];

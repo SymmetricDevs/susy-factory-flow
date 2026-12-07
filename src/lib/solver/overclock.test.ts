@@ -90,7 +90,7 @@ const NITROBENZENE = {
 };
 
 describe("GT overclocking", () => {
-  it("treats MAX as a real tier: GTValues.V[14], one overclock step past UXV", () => {
+  it("treats MAX as a real tier: GTValues.V[14], one overclock step past OpV", () => {
     const stats = getOverclockedRecipeStats(
       {
         minimumTier: "MV",
@@ -177,11 +177,9 @@ describe("GT overclocking", () => {
   });
 
   it("does not grant heat overclocks to another machine running a blast furnace recipe", () => {
-    // The Industrial Arc Furnace takes blast furnace recipes, heat requirement
-    // and all, but overclocks on its electrodes. Only the machine decides.
     const stats = getOverclockedRecipeStats(
       {
-        machineType: "Industrial Arc Furnace",
+        machineType: "Distillation Tower",
         source: { recipeMap: "Blast Furnace" },
         minimumTier: "MV",
         durationTicks: 1000,
@@ -189,17 +187,12 @@ describe("GT overclocking", () => {
         nei: { additionalInfo: ["Special value: 1500"] },
         machineConfigControls: [heatCoilControl()],
       },
-      { overclockTier: "EV", coilTier: "naquadah" },
+      { overclockTier: "HV", coilTier: "naquadah" },
     );
 
-    // Graphite electrodes: no machine speed, 4 parallels, and each overclock
-    // step halves duration for the full 4x EU/t - not the quartering a heat
-    // overclock would have given. Four parallels of 120 EU/t fill an HV
-    // hatch, leaving one step of EV headroom.
     expect(stats.overclockSteps).toBe(1);
     expect(stats.durationTicks).toBe(1000 / 2);
     expect(stats.eut).toBe(120 * 4);
-    // No heat discount was applied: that is the blast furnace's, not this one's.
     expect(stats.eut % 1).toBe(0);
   });
 
@@ -263,35 +256,6 @@ describe("GT overclocking", () => {
     );
 
     expect(stats.durationTicks).toBe(1);
-  });
-
-  it("pays the dehydrator its coil heat bonus against a zero requirement", () => {
-    // Dehydrator recipes start from 0 K, so the whole of a coil's heat counts.
-    // Nichrome is 3601 K: four 5% discounts and two perfect overclocks.
-    const dehydrator = {
-      machineType: "Multiblock Dehydrator",
-      minimumTier: "LuV",
-      durationTicks: 400,
-      eut: 1920,
-      nei: { additionalInfo: ["Special value: 0"] },
-    };
-
-    const stats = getOverclockedRecipeStats(dehydrator, {
-      overclockTier: "LuV",
-      coilTier: "nichrome",
-    });
-
-    // The discounted, halved draw times four parallels leaves room for one
-    // step inside the LuV hatch - counted from POWER, the way the game
-    // counts, not from the declared tier. Nichrome's heat pays for it as a
-    // perfect step: duration over four, then the 220% speed, floors at 45.
-    expect(stats.overclockSteps).toBe(1);
-    expect(stats.durationTicks).toBe(Math.floor(400 / 4 / 2.2));
-    // The Utupu-Tanuri reads its coils raw - no 100 K per voltage tier, that
-    // bonus belongs to the blast furnaces. Nichrome's 3601 K over the 0 K
-    // requirement is floor(3601/900) = 4 discounts on top of the flat half,
-    // and the perfect step pays its 4x EU/t.
-    expect(stats.eut).toBeCloseTo(1920 * 0.5 * 0.95 ** 4 * 4, 6);
   });
 
   it("clamps a sub-LV recipe to 32 EU/t when counting overclocks", () => {
@@ -358,64 +322,19 @@ describe("GT overclocking", () => {
     expect(atMv.eut).toBe(360);
   });
 
-  it("gives Zyngen its coil heat overclocks, with no EU discount", () => {
-    // MTEIndustrialAlloySmelter counts its coils double against an 1800 K
-    // step, so every 900 K of coil is one perfect overclock - and it never
-    // calls setHeatDiscount, so the EU/t stays an exact power of four.
-    const stats = getOverclockedRecipeStats(
-      {
-        machineType: "Zyngen",
-        minimumTier: "LV",
-        durationTicks: 400,
-        eut: 16,
-        nei: { additionalInfo: ["Special value: 0"] },
-        machineConfigControls: [heatCoilControl()],
-      },
-      { overclockTier: "MV", coilTier: "cupronickel" },
-    );
-
-    // Two parallels of 16 EU/t leave one MV step, taken as a perfect one on
-    // cupronickel's 3602 K of doubled coil heat. 400/4 at 105% speed is 95.23.
-    expect(stats.overclockSteps).toBe(1);
-    expect(stats.durationTicks).toBe(95);
-    expect(stats.eut).toBe(64);
-  });
-
-  it("reads Volcanus coils raw, without the blast furnace's voltage bonus", () => {
-    // Naquadah coils on a 6400 K recipe are 801 K of excess: no discount, no
-    // heat step. The EBF at LuV would have added 400 K and crossed 900.
-    const stats = getOverclockedRecipeStats(
-      {
-        machineType: "Volcanus",
-        minimumTier: "HV",
-        durationTicks: 600,
-        eut: 480,
-        nei: { additionalInfo: ["Special value: 6400"] },
-        machineConfigControls: [heatCoilControl()],
-      },
-      { overclockTier: "LuV", coilTier: "naquadah" },
-    );
-
-    // Eight parallels at 432 EU/t leave one normal step at LuV; the EU/t
-    // carries the 0.9 power modifier and no 0.95 heat factor.
-    expect(stats.overclockSteps).toBe(1);
-    expect(stats.durationTicks).toBe(Math.floor(600 / 2 / 2.2));
-    expect(stats.eut).toBeCloseTo(480 * 0.9 * 4, 9);
-  });
-
-  it("lets the heat discount pay for extra parallels", () => {
-    // ParallelHelper folds the heat discount into tRecipeEUt before dividing
-    // the hatch: 300 EU/t at 0.9 is 270, one parallel on HV's 512 - but six
-    // 5% discounts from naquadah coils bring it to 198.5, which fits two.
+  it("lets the heat discount pay for extra parallels on the Rotary Hearth Furnace", () => {
+    // ParallelHelper folds the heat discount into recipe EU/t before dividing
+    // the hatch: 300 EU/t fits one parallel on HV (512 EU/t), while six
+    // 5% discounts from naquadah coils bring it to ~220.5, fitting two.
     const parallels = getMachineParallelMultiplier(
       {
-        machineType: "Volcanus",
+        machineType: "Rotary Hearth Furnace",
         minimumTier: "HV",
         eut: 300,
-        nei: { additionalInfo: ["Special value: 1500"] },
+        specialValue: 1500,
         machineConfigControls: [heatCoilControl()],
       },
-      { overclockTier: "HV", coilTier: "naquadah", machineConfigTiers: {} },
+      { overclockTier: "HV", coilTier: "naquadah", machineConfigTiers: { parallelHatch: "16" } },
     );
 
     expect(parallels).toBe(2);

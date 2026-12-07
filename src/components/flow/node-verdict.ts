@@ -892,7 +892,7 @@ export function deriveNodeVerdict(
   // wired yet". A side made free by getSetupRules is answered by the solve
   // and never marked; the two sides are judged separately.
   const rules = getSetupRules(project);
-  if (!rules.freeInputs || !rules.freeOutputs) {
+  if (!project.batchMode && (!rules.freeInputs || !rules.freeOutputs)) {
     const bare = findBareSlots(nodeResult, incoming, outgoing, rules);
     // A machine whose recipe has NO slots at all (a solar panel: nothing in,
     // EU out through no port) has nothing to wire, so "unwired" would nag
@@ -1117,7 +1117,7 @@ export function findUnwiredNodeIds(
   // With both board rules on, the solve feeds and drains every bare slot
   // itself; a checklist of things the rules already handled would just nag.
   const rules = getSetupRules(project);
-  if (rules.freeInputs && rules.freeOutputs) {
+  if (project.batchMode || (rules.freeInputs && rules.freeOutputs)) {
     return [];
   }
   const incomingBy = new Map<string, ProjectEdge[]>();
@@ -1835,7 +1835,7 @@ export function buildRailPorts(
     // A board rule ANSWERS its whole side: with free inputs on there is no
     // such thing as a slot with nothing to supply it, so the bare-slot marks
     // come off and the port reads as the ordinary working port it now is.
-    const freeSide = isInput ? rules.freeInputs : rules.freeOutputs;
+    const freeSide = project.batchMode === true || (isInput ? rules.freeInputs : rules.freeOutputs);
     const flows = isInput ? nodeResult?.inputs : nodeResult?.outputs;
     const resources = isInput ? displayRecipe.inputs : displayRecipe.outputs;
     const sideEdges = isInput ? incoming : outgoing;

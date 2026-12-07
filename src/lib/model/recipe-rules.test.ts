@@ -459,10 +459,8 @@ describe("multiblock machine config controls", () => {
         },
       ],
     };
-    for (const machineType of ["Large Chemical Reactor", "Mega Chemical Reactor"]) {
-      const recipe = { ...testRecipe(machineType), machineConfigControls: [coilControl] };
-      expect(getRecipeCoilTierControl(recipe, { coilTier: "cupronickel" })).toBeUndefined();
-    }
+    const recipe = { ...testRecipe("Large Chemical Reactor"), machineConfigControls: [coilControl] };
+    expect(getRecipeCoilTierControl(recipe, { coilTier: "cupronickel" })).toBeUndefined();
     // A machine the table does not hide it on still shows the knob.
     const shown = { ...testRecipe("Imported Machine"), machineConfigControls: [coilControl] };
     expect(getRecipeCoilTierControl(shown, { coilTier: "cupronickel" })?.current.key).toBe(
@@ -491,9 +489,9 @@ describe("machine handlers and runtime calculations", () => {
         kind: "multiblock",
       },
       {
-        id: "dangote-distillus",
-        label: "Dangote Distillus",
-        machineType: "Dangote Distillus",
+        id: "oil-cracker",
+        label: "Oil Cracker",
+        machineType: "Oil Cracker",
         minimumTier: "EV",
         kind: "multiblock",
         durationTicks: 8,
@@ -512,12 +510,12 @@ describe("machine handlers and runtime calculations", () => {
 
   it("drops runtime variants when a different machine is selected", () => {
     const applied = applyMachineHandlerToRecipe(recipe, {
-      machineHandlerId: "dangote-distillus",
+      machineHandlerId: "oil-cracker",
     });
     expect(applied.runtimeCalculation).toBeUndefined();
     expect(applied.durationTicks).toBe(recipe.durationTicks);
     expect(applied.eut).toBe(recipe.eut);
-    expect(applied.machineType).toBe("Dangote Distillus");
+    expect(applied.machineType).toBe("Oil Cracker");
   });
 });
 

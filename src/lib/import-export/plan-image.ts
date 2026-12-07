@@ -80,7 +80,8 @@ export interface FlowExportCapture {
   pulses: EdgePulseFrameSpec[];
 }
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-const PIXEL_PAYLOAD_MAGIC = "GTNHPLAN";
+const PIXEL_PAYLOAD_MAGIC = "SUSYPLAN";
+const LEGACY_PIXEL_PAYLOAD_MAGIC = "GTNHPLAN";
 const PIXEL_PAYLOAD_HEADER_BYTES = PIXEL_PAYLOAD_MAGIC.length + 9;
 const PIXEL_PAYLOAD_GZIP_FLAG = 1;
 const MAX_DISCORD_IMAGE_SIDE = 4096;
@@ -287,7 +288,10 @@ async function extractProjectJsonFromPngPixels(file: Blob): Promise<string | und
   const imageData = context.getImageData(0, canvas.height - scanHeight, canvas.width, scanHeight);
   const rgbBytes = rgbBytesFromImageData(imageData.data);
   const magicBytes = TEXT_ENCODER.encode(PIXEL_PAYLOAD_MAGIC);
-  const payloadOffset = findByteSequence(rgbBytes, magicBytes);
+  let payloadOffset = findByteSequence(rgbBytes, magicBytes);
+  if (payloadOffset < 0) {
+    payloadOffset = findByteSequence(rgbBytes, TEXT_ENCODER.encode(LEGACY_PIXEL_PAYLOAD_MAGIC));
+  }
   if (payloadOffset < 0) {
     return undefined;
   }

@@ -405,6 +405,7 @@ export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; va
  * to clear. */
 export function RateBox({ rule }: { rule: RateRule }) {
   const [box, setBox] = useState<HTMLButtonElement | null>(null);
+  const batchMode = useFactoryStore((state) => state.project.batchMode === true);
   const { storage, result, kind, any, target, input, signed, ask, locked, editing } = rule;
   // Native and non-passive, so Ctrl-scroll steps the rate instead of
   // zooming the page; the box is nowheel so the board camera leaves it.
@@ -419,6 +420,7 @@ export function RateBox({ rule }: { rule: RateRule }) {
   // Signed in Pool, the drawer's direction deciding; a size on the board.
   const value = target === undefined ? 0 : (signed && input ? -1 : 1) * Math.abs(target);
   const shown = `${signed && value !== 0 ? (value < 0 ? "−" : "+") : ""}${formatFieldNumber(value, kind)}`;
+  const fieldLabel = batchMode ? "Target amount" : "Your rate";
 
   if (editing) {
     return (
@@ -438,8 +440,14 @@ export function RateBox({ rule }: { rule: RateRule }) {
         onMouseDown={middleDownKeepsFocus}
         onAuxClick={rule.clear}
         inputMode={signed ? "text" : "decimal"}
-        placeholder={rule.flowing > 0 ? `${signed && input ? "-" : ""}${draftFor(rule.flowing, kind)}` : "rate"}
-        aria-label="Your rate"
+        placeholder={
+          rule.flowing > 0
+            ? `${signed && input ? "-" : ""}${draftFor(rule.flowing, kind)}`
+            : batchMode
+              ? "qty"
+              : "rate"
+        }
+        aria-label={fieldLabel}
         className="storage-rate-field storage-rate-field--editing nodrag"
       />
     );
@@ -463,9 +471,13 @@ export function RateBox({ rule }: { rule: RateRule }) {
         }}
         onMouseDown={middleDownKeepsFocus}
         onAuxClick={rule.clear}
-        aria-label={any ? "Your rate: none. Click to type one." : `Your rate: ${shown} ${unit}. Click to change it.`}
+        aria-label={
+          any
+            ? `${fieldLabel}: none. Click to type one.`
+            : `${fieldLabel}: ${unit ? `${shown} ${unit}` : shown}. Click to change it.`
+        }
       >
-        <span className="storage-rate-field-number">{any ? "rate?" : shown}</span>
+        <span className="storage-rate-field-number">{any ? (batchMode ? "qty?" : "rate?") : shown}</span>
         {any ? null : <span className="storage-rate-field-unit">{unit}</span>}
       </button>
     </MinecraftTooltip>

@@ -167,7 +167,7 @@ itself is plain Node and works in cmd/PowerShell too.
 
 ## Ordering constraint (do not "fix")
 
-`rebuild-manifest.mjs` reads `datasetVersionId`/`gtnhVersion`/`generatedAt`
+`rebuild-manifest.mjs` reads `datasetVersionId`/`packVersion`/`generatedAt` (with legacy `gtnhVersion` fallback)
 from `recipes.json.gz` with a **per-line** parser. `build-resource-index.mjs`,
 when given a `.gz`, rewrites it as one compact line, which breaks that parser.
 So the index builders must run against the plain line-oriented `recipes.json`
@@ -181,10 +181,10 @@ So the index builders must run against the plain line-oriented `recipes.json`
   (GTCEu ×4/÷2 standard steps).
 - Smelting entries get the synthesized GregTech electric-furnace baseline
   (128 ticks @ 4 EU/t), flagged in `metadata.synthesizedDuration`.
-- Machine behaviour table (`src/lib/machines/machine-table.ts`) still holds
-  GTNH entries only; uncovered machines fall back to dataset statistics,
-  which is safe by design. Add curated SUSY entries only after verifying them
-  against the game or SusyCore source — never by guessing.
+- Machine behaviour table (`src/lib/machines/machine-table.ts`) encodes curated
+  SuSy, GTCEu, and GCYM machine rules; uncovered machines fall back to dataset statistics,
+  which is safe by design. Add curated SuSy entries only after verifying them
+  against the game or SusyCore source, never by guessing.
 
 ## Self-containedness
 

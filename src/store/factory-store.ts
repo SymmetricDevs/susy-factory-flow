@@ -6,7 +6,6 @@ import { dissolveProductionGroup, productionGroupDescendants } from "@/lib/model
 import type { ProductionGroup, PoolResourceRule } from "@/lib/model/types";
 
 import { normalizeFullFarms } from "@/lib/model/full-farms";
-import { isEecRecipe } from "@/lib/machines/extreme-entity-crusher";
 
 import { carryMachineVoltage, normalizeProjectHatchInputs } from "@/lib/solver/hatch-input";
 
@@ -22,10 +21,12 @@ import { recipeMapName } from "@/lib/model/recipe-rules";
 import {
   edgeSectionAt,
   getSharedMachineHandlers,
+  handleSection,
   isSharedMachineNode,
   listNodeRecipeIds,
   listNodeSections,
   nodeSectionCount,
+  parseSectionNodeId,
   sectionHandleId,
   sectionNodeView,
   sharedHandlersWith,
@@ -113,10 +114,12 @@ import { getStorageRoles } from "@/lib/model/storage-role";
 import { edgeRatioWeight, setStorageRatioPercentage, equalizeStorageRatioPercentages } from "@/lib/model/storage-ratios";
 import { collectPocketMembers, expandPocketSelection } from "@/lib/model/pocket-connections";
 import { paperForBoardId, pickBoardPaper } from "@/lib/model/board-paper";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 import type { BoardCamera } from "@/lib/designs/design-camera";
 
-export const LOCAL_STORAGE_KEY = "gtnh-factory-flow.project.v2";
-export const RESOURCE_HISTORY_STORAGE_KEY = "gtnh-factory-flow.resource-history.v1";
+export const LOCAL_STORAGE_KEY = "susy-factory-flow.project.v2";
+export const RESOURCE_HISTORY_STORAGE_KEY = "susy-factory-flow.resource-history.v1";
+const LEGACY_RESOURCE_HISTORY_STORAGE_KEY = "gtnh-factory-flow.resource-history.v1";
 const RESOURCE_HISTORY_LIMIT = 30;
 const PROJECT_HISTORY_LIMIT = 100;
 
@@ -461,6 +464,11 @@ interface FactoryStore {
   /** A rule and its number together, one undo step: the drawer's rule mark
    * stepping off Any pins what flows now. */
   setStorageRule: (storageId: string, mode: TargetMode, targetPerSecond: number) => void;
+  setBatchTarget: (
+    nodeId: string,
+    resource: { kind: ResourceKind; id: string; displayName?: string },
+    amount: number | undefined,
+  ) => void;
   setPoolTargetMode: (storageId: string, mode: NonNullable<FactoryStorage["poolTargetMode"]>) => void;
   /**
    * The board's four modes on one switch: build (all flags off), solve
@@ -1106,7 +1114,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     setActivePowerDisplayUnit(unit);
     set({ powerDisplayUnit: unit });
     try {
-      localStorage.setItem("gtnh-factory-flow.power-display-unit.v1", unit);
+      localStorage.setItem("susy-factory-flow.power-display-unit.v1", unit);
     } catch { /* Storage can be unavailable; the display still works. */ }
   },
   solveNow: () => {
@@ -1738,14 +1746,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
       const primary = state.project.recipes.find((entry) => entry.id === node.recipeId);
       // Generators, crop farms and custom rate cards own their recipe and
-      // run nothing else; the same goes for the pick. So does an EEC: its
-      // controller holds one spawner.
+      // run nothing else.
       const ownsRecipe = (entry: Recipe | undefined) =>
         !entry ||
         isPowerRecipe(entry) ||
         isCropFarmRecipe(entry) ||
-        isCustomRateRecipe(entry) ||
-        isEecRecipe(entry);
+        isCustomRateRecipe(entry);
       if (ownsRecipe(primary) || ownsRecipe(recipe)) {
         return state;
       }
@@ -2537,6 +2543,109 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       if (!next) return state;
       const project = touchProject(next);
       return withProjectHistory(state, { project, lastResult: solveBooks(project) });
+    });
+  },
+  setBatchTarget: (nodeId, resource, amount) => {
+    set((state) => {
+      if (state.isReadOnly || (amount !== undefined && !Number.isFinite(amount))) {
+        return state;
+      }
+      const { nodeId: cardId, section } = parseSectionNodeId(nodeId);
+      const roles = getStorageRoles(state.project);
+      const existingEdge = state.project.edges.find(
+        (edge) =>
+          edge.source === cardId &&
+          handleSection(edge.sourceHandle) === section &&
+          edge.resourceKind === resource.kind &&
+          edge.resourceId === resource.id &&
+          roles.get(edge.target) === "product",
+      );
+      const existingStorage = existingEdge
+        ? (state.project.storages ?? []).find((storage) => storage.id === existingEdge.target)
+        : undefined;
+      if (existingStorage) {
+        const nextAmount = amount === undefined ? undefined : Math.abs(amount);
+        if (nextAmount === undefined) {
+          const cleared = withStorageTarget(state.project, existingStorage.id, undefined);
+          if (!cleared) return state;
+          const project = touchProject(cleared);
+          return withProjectHistory(state, { project, lastResult: solveBooks(project) });
+        }
+        const nextMode =
+          existingStorage.targetMode === "ignore" || !existingStorage.targetMode
+            ? "at-least"
+            : existingStorage.targetMode;
+        const withTarget = withStorageTarget(state.project, existingStorage.id, nextAmount);
+        const next = withTarget && withStorageTargetMode(withTarget, existingStorage.id, nextMode);
+        if (!next) return state;
+        const project = touchProject(next);
+        return withProjectHistory(state, { project, lastResult: solveBooks(project) });
+      }
+
+      if (amount === undefined || amount <= 0) {
+        return state;
+      }
+      const anchor = state.project.nodes.find((node) => node.id === cardId);
+      if (!anchor) {
+        return state;
+      }
+      const anchorOwner = anchor.pocketId;
+      const anchorFrame = anchorOwner
+        ? computeOpenBoardRects(
+            computeBoardLevelView(state.project).openBoards,
+          ).find((frame) => frame.id === anchorOwner)
+        : undefined;
+      const desired = {
+        x: (anchorFrame ? anchorFrame.x + anchor.position.x : anchor.position.x) + 440,
+        y: anchorFrame ? anchorFrame.y + anchor.position.y : anchor.position.y,
+      };
+      const landing = nearestFreeSpot(
+        {
+          ...snapPositionToGrid(desired),
+          width: STORAGE_NODE_WIDTH,
+          height: STORAGE_NODE_HEIGHT,
+        },
+        projectBlockerRects(state.project),
+        BOARD_GRID,
+      );
+      const storage: FactoryStorage = {
+        id: createId("storage"),
+        kind: resource.kind,
+        resourceId: resource.id,
+        displayName: resource.displayName,
+        drainMode: "product",
+        targetPerSecond: Math.abs(amount),
+        targetMode: "at-least",
+        position: snapPositionToGrid(
+          anchorFrame
+            ? { x: landing.x - anchorFrame.x, y: landing.y - anchorFrame.y }
+            : landing,
+        ),
+        pocketId: anchorFrame ? anchorOwner : undefined,
+        productionGroupId: anchor.productionGroupId,
+      };
+      const edge: FactoryEdge = {
+        id: createId("edge"),
+        source: cardId,
+        target: storage.id,
+        sourceHandle: sectionHandleId(
+          section,
+          makeResourceHandleId("output", { kind: resource.kind, id: resource.id }),
+        ),
+        targetHandle: makeResourceHandleId("input", { kind: resource.kind, id: resource.id }),
+        resourceKind: resource.kind,
+        resourceId: resource.id,
+        label: resource.displayName ?? resource.id,
+      };
+      const project = touchProject({
+        ...state.project,
+        storages: [...(state.project.storages ?? []), storage],
+        edges: [...state.project.edges, edge],
+      });
+      return withProjectHistory(state, {
+        project,
+        lastResult: solveBooks(project),
+      });
     });
   },
   createProductionGroup: (name, parentId) => {
@@ -6247,7 +6356,11 @@ export function loadResourceHistory(): RecipeBrowserResource[] {
   }
 
   try {
-    const rawHistory = window.localStorage.getItem(RESOURCE_HISTORY_STORAGE_KEY);
+    const rawHistory = readMigratedStorageItem(
+      window.localStorage,
+      RESOURCE_HISTORY_STORAGE_KEY,
+      LEGACY_RESOURCE_HISTORY_STORAGE_KEY,
+    );
     if (!rawHistory) {
       return [];
     }

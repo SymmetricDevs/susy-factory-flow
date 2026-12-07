@@ -276,7 +276,7 @@ export function PowerSourceOverlay() {
 
 /** The machine catalog up top; solar and endgame on the shelf below. */
 const GROUP_SHELVES: PowerGroupId[][] = [
-  ["burners", "turbines", "steam", "engines", "reactors"],
+  ["burners", "turbines", "steam", "engines"],
   ["passive", "endgame"],
 ];
 

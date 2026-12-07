@@ -13,8 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * In-game icon exporter for the SUSY dataset. On a client launched with
  * {@code -Dsusy.oracle.autorun=true} it renders every item/fluid icon exactly as
  * the HEI (Had Enough Items) recipe viewer draws it and writes PNGs plus an
- * icon map. It mirrors the GTNH calculation oracle approach, adapted to Forge
- * 1.12.2 and the HEI ingredient registry.
+ * icon map for Forge 1.12.2 and the HEI ingredient registry.
  */
 @Mod(modid = SusyHeiOracleMod.MODID, name = "SUSY HEI Oracle", version = SusyHeiOracleMod.VERSION)
 public final class SusyHeiOracleMod {

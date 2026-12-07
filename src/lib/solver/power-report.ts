@@ -9,7 +9,7 @@ import {
   isSteamMachineHandler,
 } from "@/lib/model/recipe-rules";
 import { getEnergyHatchType } from "@/lib/machines/energy-hatches";
-import { getMachineBehaviour, STEAM_PRESSURE } from "@/lib/machines/machine-table";
+import { getMachineBehaviour } from "@/lib/machines/machine-table";
 import {
   getRecipeMinimumVoltageTier,
   getVoltageTierForEuT,
@@ -270,15 +270,14 @@ export function getNodeSteamReport(
 
   const effectiveRecipe = applyMachineHandlerToRecipe(recipe, node);
   if (effectiveRecipe.machineProfile?.kind === "multiblock") {
-    const pressureTier = buildMachineContext(effectiveRecipe, node).tier(STEAM_PRESSURE) + 1;
     const parallels = getMachineParallelMultiplier(effectiveRecipe, node);
-    const single = baseEut * 1.25 * pressureTier;
+    const single = Math.min(32, Math.ceil(baseEut * 1.33)) * 2;
     return {
       drawSteamPerTick: Math.ceil(single * parallels),
       singleDrawSteamPerTick: single,
       parallels,
       isMultiblock: true,
-      highPressure: pressureTier === 2,
+      highPressure: false,
     };
   }
 

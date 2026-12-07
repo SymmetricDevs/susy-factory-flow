@@ -74,7 +74,7 @@ describe("getAlternativeCycleFaces", () => {
   });
 
   it("treats a named stand-in as a placeholder, not one of its own faces", () => {
-    // GTNH ships "Any LV Circuit" as a real item that means a set.
+    // Placeholder circuit items represent an entire oredict set.
     const faces = getAlternativeCycleFaces({
       kind: "item",
       id: "dreamcraft:circuitlv",

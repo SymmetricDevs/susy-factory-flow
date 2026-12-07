@@ -20,7 +20,7 @@ export function notifySetupsChanged(): void {
  * shelf's "Update post" uses it: the design is put on the canvas first, then
  * the same dialog the Share button opens takes it from there.
  */
-export const OPEN_SHARE_DIALOG_EVENT = "gtnh:open-share-dialog";
+export const OPEN_SHARE_DIALOG_EVENT = "susy:open-share-dialog";
 
 export function requestShareDialog(): void {
   window.dispatchEvent(new Event(OPEN_SHARE_DIALOG_EVENT));

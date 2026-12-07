@@ -1,6 +1,7 @@
 "use client";
 
 import type { FactoryProject } from "@/lib/model/types";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 import {
   keepStoredPlanMarks,
   toDesignSummary,
@@ -13,7 +14,7 @@ import {
  * Designs keep their own database: adding a store to a shared one means a
  * version bump, which blocks while another connection is open.
  */
-const DB_NAME = "gtnh-factory-flow-designs";
+const DB_NAME = "susy-factory-flow-designs";
 // 3 adds the folders store (2 also did, but some browsers reached 2 without
 // it). The create below is guarded, so an existing store is untouched.
 const DB_VERSION = 3;
@@ -28,7 +29,8 @@ const PLAN_STORE = "design-plans";
 const FOLDER_STORE = "design-folders";
 
 /** Small enough, and read early enough, to be worth keeping synchronous. */
-export const ACTIVE_DESIGN_STORAGE_KEY = "gtnh-factory-flow.active-design.v1";
+export const ACTIVE_DESIGN_STORAGE_KEY = "susy-factory-flow.active-design.v1";
+const LEGACY_ACTIVE_DESIGN_STORAGE_KEY = "gtnh-factory-flow.active-design.v1";
 
 interface StoredPlan {
   id: string;
@@ -247,7 +249,13 @@ export function readActiveDesignId(): string | undefined {
   }
 
   try {
-    return window.localStorage.getItem(ACTIVE_DESIGN_STORAGE_KEY) ?? undefined;
+    return (
+      readMigratedStorageItem(
+        window.localStorage,
+        ACTIVE_DESIGN_STORAGE_KEY,
+        LEGACY_ACTIVE_DESIGN_STORAGE_KEY,
+      ) ?? undefined
+    );
   } catch {
     return undefined;
   }

@@ -13,12 +13,10 @@
  *   crafting    [ {type, keymap/shape | ingredients, output} ]
  *   materials   { ... } (unused here)
  *
- * The GTNH pipeline models this same stage on gtnh-calc-oracle +
- * normalize-oracle-export.mjs; resource ids follow that contract
- * (`registry@meta` when meta != 0, lowercased) so downstream code behaves
- * identically across packs.
+ * Normalized into a planner `RecipeDataset` (`registry@meta` when meta != 0,
+ * lowercased) so downstream code stays uniform across recipes.
  *
- * Known gaps vs the GTNH export, accepted for now:
+ * Known characteristics of the `/recipemapdump` export:
  *   - No HEI slot layouts: neiSlot values are synthesized deterministically;
  *     the browser falls back to capacity-based grids anyway.
  *   - No localized recipe-map names: they are derived from the unlocalized
@@ -55,7 +53,7 @@ const raw = JSON.parse(stripBom(await fs.readFile(inputPath, "utf8")));
 // Resource identity
 // ---------------------------------------------------------------------------
 
-/** `registry@meta` when meta != 0, lowercased — the GTNH oracle convention. */
+/** `registry@meta` when meta != 0, lowercased. */
 function itemId(resource, metadata) {
   const canonical = String(resource || "").toLowerCase();
   if (!canonical || canonical === "null") return null;
@@ -402,7 +400,7 @@ function convertGtRecipe(mapName, index, rawRecipe) {
       datasetVersionId,
       recipeMap: mapName,
       sourceMod: rawRecipe.categoryModID || undefined,
-      exporter: "gtnh-oracle",
+      exporter: "susy-oracle",
       rawRecipeId: rawRecipe.categoryUniqueID || undefined,
     },
   };
@@ -422,8 +420,7 @@ for (const [registryKey, machine] of Object.entries(raw.gtMTEs || {})) {
   machinesByRecipeMap.set(machine.recipemapName, list);
 }
 
-// GTNH-pipeline convention: tier variants fold into ONE handler family per
-// recipe map. SusyCore metaNames carry the tier as a dotted suffix
+// Tier variants fold into ONE handler family per recipe map. SusyCore metaNames carry the tier as a dotted suffix
 // ("macerator.lv"); stripping it yields the family, and the lowest-tier
 // machine represents it. Without this the alternative-machine selector fills
 // with Lv/Mv/Hv entries that duplicate the app's own tier system.
@@ -571,7 +568,7 @@ for (const entry of Array.isArray(raw.smelting) ? raw.smelting : []) {
         neiSlot: { x: 102, y: 22 },
       },
     ],
-    source: { datasetVersionId, recipeMap: "Electric Furnace", exporter: "gtnh-oracle" },
+    source: { datasetVersionId, recipeMap: "Electric Furnace", exporter: "susy-oracle" },
     metadata: { synthesizedDuration: true },
   };
   recipeMaps.add("Electric Furnace");
@@ -644,7 +641,7 @@ for (const entry of Array.isArray(raw.crafting) ? raw.crafting : []) {
     source: {
       datasetVersionId,
       recipeMap: "crafting",
-      exporter: "gtnh-oracle",
+      exporter: "susy-oracle",
       rawRecipeId: typeof entry.registryName === "string" ? entry.registryName : undefined,
     },
   };
@@ -750,7 +747,7 @@ for (const [mapName, map] of Object.entries(raw.recipemaps || {})) {
       source: {
         datasetVersionId,
         recipeMap: CROP_FARM_MACHINE_TYPE,
-        exporter: "gtnh-oracle",
+        exporter: "susy-oracle",
         sourceMod: rawRecipe.categoryModID || undefined,
         rawRecipeId: rawRecipe.categoryUniqueID || undefined,
       },
@@ -860,9 +857,9 @@ for (const recipe of recipes) {
 const dataset = {
   schemaVersion: 1,
   datasetVersionId,
-  gtnhVersion: susyVersion,
+  packVersion: susyVersion,
   sourceInfo: {
-    sourceId: "gtnh-oracle",
+    sourceId: "susy-oracle",
     sourceVersion: susyVersion,
     generatedAt,
     notes: `SusyCore /recipemapdump of Supersymmetry ${susyVersion}; smelting durations synthesized.`,
@@ -879,7 +876,7 @@ const dataset = {
 
 await fs.mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });
 // Keep this file LINE-ORIENTED (writeDatasetJson): rebuild-manifest reads
-// datasetVersionId/gtnhVersion/generatedAt/sourceInfo with a per-line parser.
+// datasetVersionId/packVersion/generatedAt/sourceInfo with a per-line parser.
 // Run the index builders against THIS plain file and create recipes.json.gz
 // only after them (`gzip -c recipes.json > recipes.json.gz`); a gz rewritten
 // by build-resource-index comes out compact and breaks the manifest stage.

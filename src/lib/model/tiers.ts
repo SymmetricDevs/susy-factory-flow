@@ -14,7 +14,7 @@ export const GT_VOLTAGE_TIERS: Array<{ tier: Exclude<MachineTier, "DEMO">; maxEu
   { tier: "UEV", maxEuT: 8388608 },
   { tier: "UIV", maxEuT: 33554432 },
   { tier: "UMV", maxEuT: 134217728 },
-  { tier: "UXV", maxEuT: 536870912 },
+  { tier: "OpV", maxEuT: 536870912 },
   // A real tier, not an infinity marker: GTValues.V[14] is
   // Integer.MAX_VALUE - 7, and the wireless energy hatch family reaches it.
   { tier: "MAX", maxEuT: 2147483640 },
@@ -80,10 +80,9 @@ export function resolveVoltageTier(
     return tier;
   }
 
-  // The 536M EU/t tier spent a while misnamed "OpV" (a GTCEu name; GTNH calls
-  // it UXV). Plans saved back then still say it, and it must keep its voltage.
-  if (value === "OpV") {
-    return "UXV";
+  // Accept legacy "UXV" spelling from older saved plans and map to GTCEu "OpV".
+  if (value === "UXV") {
+    return "OpV";
   }
 
   return defaultTier;

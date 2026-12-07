@@ -4,6 +4,7 @@ import { patchCommunityPlan } from "@/lib/community/client";
 import { readDesign, writeDesignIfUnchanged } from "@/lib/designs/design-storage";
 import { serializeFactoryProject } from "@/lib/import-export/factory-json";
 import { notifySetupsChanged } from "@/lib/setups-tab";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
 import { useCommunityAuthStore } from "@/store/community-auth-store";
 
 /**
@@ -21,7 +22,8 @@ import { useCommunityAuthStore } from "@/store/community-auth-store";
  */
 
 const PUSH_DELAY_MS = 6_000;
-const PENDING_KEY = "gtnh-factory-flow.post-follow-pending.v1";
+const PENDING_KEY = "susy-factory-flow.post-follow-pending.v1";
+const LEGACY_PENDING_KEY = "gtnh-factory-flow.post-follow-pending.v1";
 
 const pushTimers = new Map<string, number>();
 const inFlight = new Set<string>();
@@ -145,7 +147,7 @@ function statusOf(error: unknown): number | undefined {
 
 function readPending(): string[] {
   try {
-    const raw = window.localStorage.getItem(PENDING_KEY);
+    const raw = readMigratedStorageItem(window.localStorage, PENDING_KEY, LEGACY_PENDING_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {

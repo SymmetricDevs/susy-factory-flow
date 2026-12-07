@@ -1,5 +1,5 @@
 /**
- * Builds a stress plan out of REAL GTNH recipes pulled from the running app's
+ * Builds a stress plan out of REAL SuSy recipes pulled from the running app's
  * dataset API.
  *
  * Random recipes barely chain (300 recipes drawn from the whole game share
@@ -23,7 +23,7 @@ const NODE_COUNT = Number(args.get("nodes") ?? 300);
 const MAX_EDGES = Number(args.get("edges") ?? Number.POSITIVE_INFINITY);
 const BASE = args.get("base") ?? "http://localhost:3000";
 const OUT = args.get("out") ?? "plan.json";
-const VERSION = args.get("version") ?? "local-2.9.0-beta-2";
+const VERSION = args.get("version") ?? "0.2.0.5";
 const POOL = Number(args.get("pool") ?? 4000);
 const COLUMNS = Number(args.get("columns") ?? Math.ceil(Math.sqrt(NODE_COUNT)));
 const COL_GAP = Number(args.get("colGap") ?? 640);

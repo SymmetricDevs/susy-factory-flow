@@ -1,10 +1,8 @@
 /**
  * The power sector's card model. A PowerSourceDefinition is one placeable
  * generator family: its settings (the knobs on the card) and a pure compute
- * from settings to flows and EU/t. Math and data are transcribed from the
- * community "GTNH Power Planner 2.9" spreadsheet (by Fox), decoded in
- * docs/power-planner-math.md - that workbook is the source of truth, with
- * the game source as arbiter (src/lib/power/CLAUDE.md).
+ * from settings to flows and EU/t, matched against Supersymmetry and GTCEu
+ * recipe definitions and Thermodynamics.groovy.
  */
 
 export type PowerGroupId =
@@ -12,7 +10,6 @@ export type PowerGroupId =
   | "engines"
   | "steam"
   | "turbines"
-  | "reactors"
   | "passive"
   | "endgame";
 

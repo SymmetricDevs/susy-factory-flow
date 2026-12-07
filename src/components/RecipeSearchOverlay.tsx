@@ -134,14 +134,18 @@ function greatestCommonDivisor(left: number, right: number): number {
 let storedRateView: RateView = "recipe";
 
 /** The Generators chip's state: a browser preference, on unless turned off. */
-const GENERATORS_CHIP_KEY = "gtnh-factory-flow.recipe-search-generators.v1";
+const GENERATORS_CHIP_KEY = "susy-factory-flow.recipe-search-generators.v1";
+const LEGACY_GENERATORS_CHIP_KEY = "gtnh-factory-flow.recipe-search-generators.v1";
 
 function readGeneratorsChip(): boolean {
   if (typeof window === "undefined") {
     return true;
   }
   try {
-    return window.localStorage.getItem(GENERATORS_CHIP_KEY) !== "off";
+    const value =
+      window.localStorage.getItem(GENERATORS_CHIP_KEY) ??
+      window.localStorage.getItem(LEGACY_GENERATORS_CHIP_KEY);
+    return value !== "off";
   } catch {
     return true;
   }

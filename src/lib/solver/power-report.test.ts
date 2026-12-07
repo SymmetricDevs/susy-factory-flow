@@ -106,30 +106,6 @@ describe("energy hatches", () => {
     expect(multiAmp.amps).toBe(16);
   });
 
-  it("gives a mega every hatch's full amps and unlimited tier skips", () => {
-    // MegaMultiBlockBase.setProcessingLogicPower: the pool is getMaxInputEu()
-    // (each regular hatch's whole 2 amps, a lone one included) and
-    // setUnlimitedTierSkips - a recipe far above the hatch tier is merely
-    // under-powered, never refused outright.
-    const mega = {
-      ...lcrRecipe(30720, "HV"),
-      machineType: "Mega Blast Furnace",
-    } as Recipe;
-    const oneHatch = getNodePowerReport(mega, { overclockTier: "MV", energyHatches: 1 });
-    expect(oneHatch.amps).toBe(2);
-    expect(oneHatch.state).toBe("under-powered");
-
-    const fourHatches = getNodePowerReport(mega, { overclockTier: "MV", energyHatches: 4 });
-    expect(fourHatches.amps).toBe(8);
-
-    // The same draw on a plain multiblock is refused as over-tier.
-    const plain = getNodePowerReport(lcrRecipe(30720, "HV"), {
-      overclockTier: "MV",
-      energyHatches: 2,
-    });
-    expect(plain.state).toBe("over-tier");
-  });
-
   it("treats an unknown hatch type as the plain pair", () => {
     const report = getNodePowerReport(lcrRecipe(480, "HV"), {
       overclockTier: "MV",
@@ -289,26 +265,12 @@ describe("steam machines", () => {
     const recipe = maceratorRecipe();
     const node = { overclockTier: "LV", machineHandlerId: "steam-grinder", machineConfigTiers: {} };
 
-    expect(getOverclockedRecipeStats(recipe, node).durationTicks).toBe(480);
+    expect(getOverclockedRecipeStats(recipe, node).durationTicks).toBe(450);
     const steam = getNodeSteamReport(recipe, node);
-    expect(steam?.drawSteamPerTick).toBe(20); // 2 EU x 1.25 x 8 parallels
+    expect(steam?.drawSteamPerTick).toBe(48); // min(32, ceil(2 * 1.33)) * 2 * 8 parallels
     expect(steam?.parallels).toBe(8);
     expect(steam?.isMultiblock).toBe(true);
     expect(steam?.highPressure).toBe(false);
-  });
-
-  it("doubles the multiblock's speed and steam on a high pressure build", () => {
-    const recipe = maceratorRecipe();
-    const node = {
-      overclockTier: "LV",
-      machineHandlerId: "steam-grinder",
-      machineConfigTiers: { steamPressure: "high" },
-    };
-
-    expect(getOverclockedRecipeStats(recipe, node).durationTicks).toBe(240);
-    const steam = getNodeSteamReport(recipe, node);
-    expect(steam?.drawSteamPerTick).toBe(40);
-    expect(steam?.highPressure).toBe(true);
   });
 
   it("runs steam singleblocks at bronze 2x / high pressure 1x with 2 L per EU", () => {
@@ -340,7 +302,7 @@ describe("steam machines", () => {
       machineHandlers: [
         { id: "furnace", label: "Furnace", kind: "single", machineType: "Furnace", minimumTier: "NONE" },
         { id: "steam-furnace", label: "Steam Furnace", kind: "single", machineType: "Steam Furnace", minimumTier: "NONE" },
-        { id: "steam-hearth", label: "Steam Hearth", kind: "multiblock", machineType: "Steam Hearth", minimumTier: "NONE", durationTicks: 160 },
+        { id: "steam-oven", label: "Steam Oven", kind: "multiblock", machineType: "Steam Oven", minimumTier: "NONE", durationTicks: 160 },
       ],
     } as unknown as Recipe;
 
@@ -349,10 +311,10 @@ describe("steam machines", () => {
     expect(getOverclockedRecipeStats(recipe, single).durationTicks).toBe(256);
     expect(getNodeSteamReport(recipe, single)?.drawSteamPerTick).toBe(8);
 
-    // Steam Hearth: 128 x 1.6 = 204.8 -> 204 whole ticks; 4 EU x 1.25 x 8.
-    const hearth = { overclockTier: "LV", machineHandlerId: "steam-hearth", machineConfigTiers: {} };
-    expect(getOverclockedRecipeStats(recipe, hearth).durationTicks).toBe(204);
-    expect(getNodeSteamReport(recipe, hearth)?.drawSteamPerTick).toBe(40);
+    // Steam Oven: 128 x 1.5 = 192 ticks; min(32, ceil(4 * 1.33)) * 2 * 8 = 96 L/t.
+    const oven = { overclockTier: "LV", machineHandlerId: "steam-oven", machineConfigTiers: {} };
+    expect(getOverclockedRecipeStats(recipe, oven).durationTicks).toBe(192);
+    expect(getNodeSteamReport(recipe, oven)?.drawSteamPerTick).toBe(96);
   });
 
   it("gives no steam report to the electric handler on the same recipe", () => {
@@ -364,34 +326,29 @@ describe("steam machines", () => {
 
 describe("curated table vs baked handler stats", () => {
   it("seeds table-covered handlers from the base recipe, not the baked one", () => {
-    // The dataset bakes scraped multipliers into handler stats: the Volcanus
-    // handler on a 3000t/120EU blast recipe carries 1364t/108EU (x0.8 / x0.9
-    // pre-applied). The table also states speed 2.2 and power 0.9, so reading
-    // both applied the bonus twice - 620 ticks instead of the game's 1363.
     const recipe = {
-      id: "blast-test",
-      name: "Blast test",
-      machineType: "Blast Furnace",
-      minimumTier: "MV",
-      durationTicks: 3000,
-      eut: 120,
+      id: "cracker-test",
+      name: "Cracker test",
+      machineType: "Oil Cracker",
+      minimumTier: "HV",
+      durationTicks: 1000,
+      eut: 480,
       inputs: [],
       outputs: [],
       machineHandlers: [
-        { id: "blast-furnace", label: "Blast Furnace", kind: "multiblock", machineType: "Blast Furnace", minimumTier: "MV" },
-        { id: "volcanus", label: "Volcanus", kind: "multiblock", machineType: "Volcanus", minimumTier: "MV", durationTicks: 1364, eut: 108 },
+        { id: "oil-cracker", label: "Oil Cracker", kind: "multiblock", machineType: "Oil Cracker", minimumTier: "HV", durationTicks: 500, eut: 200 },
       ],
     } as unknown as Recipe;
 
     const stats = getOverclockedRecipeStats(recipe, {
-      overclockTier: "MV",
-      machineHandlerId: "volcanus",
+      overclockTier: "HV",
+      machineHandlerId: "oil-cracker",
+      coilTier: "nichrome",
       machineConfigTiers: {},
     });
 
-    // 3000 / 2.2 truncated to whole ticks, once.
-    expect(stats.durationTicks).toBe(1363);
-    // 120 x 0.9, once.
-    expect(Math.round(stats.eut)).toBe(108);
+    // Nichrome coil applies 0.8x to the base 480 EU/t once (384), ignoring handler baked eut.
+    expect(stats.durationTicks).toBe(1000);
+    expect(Math.round(stats.eut)).toBe(384);
   });
 });

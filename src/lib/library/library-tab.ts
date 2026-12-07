@@ -28,7 +28,8 @@ export interface LibraryTabState {
   view: LibraryView;
 }
 
-const SHELF_SESSION_KEY = "gtnh-factory-flow-library";
+const SHELF_SESSION_KEY = "susy-factory-flow-library";
+const LEGACY_SHELF_SESSION_KEY = "gtnh-factory-flow-library";
 
 const CLOSED: LibraryTabState = { active: false, view: { kind: "all" } };
 
@@ -49,7 +50,9 @@ function isLibraryView(value: unknown): value is LibraryView {
 
 function readStored(): LibraryTabState {
   try {
-    const raw = window.sessionStorage.getItem(SHELF_SESSION_KEY);
+    const raw =
+      window.sessionStorage.getItem(SHELF_SESSION_KEY) ??
+      window.sessionStorage.getItem(LEGACY_SHELF_SESSION_KEY);
     if (!raw) {
       return CLOSED;
     }

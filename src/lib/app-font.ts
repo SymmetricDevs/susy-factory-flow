@@ -17,6 +17,8 @@
  * value matches no CSS rule and falls through to the Inter default.
  */
 
+import { readMigratedStorageItem } from "./storage-migration";
+
 export type AppFontId =
   | "minecraft"
   | "inter"
@@ -97,7 +99,8 @@ export const APP_FONTS: readonly AppFontOption[] = [
 export const DEFAULT_APP_FONT: AppFontId = "inter";
 
 /** Shared with the inline boot script in layout.tsx. */
-export const APP_FONT_STORAGE_KEY = "gtnh-app-font";
+export const APP_FONT_STORAGE_KEY = "susy-app-font";
+const LEGACY_APP_FONT_STORAGE_KEY = "gtnh-app-font";
 
 export function isAppFontId(value: unknown): value is AppFontId {
   return APP_FONTS.some((option) => option.id === value);
@@ -108,7 +111,11 @@ export function getStoredAppFont(): AppFontId {
     return DEFAULT_APP_FONT;
   }
   try {
-    const stored = window.localStorage.getItem(APP_FONT_STORAGE_KEY);
+    const stored = readMigratedStorageItem(
+      window.localStorage,
+      APP_FONT_STORAGE_KEY,
+      LEGACY_APP_FONT_STORAGE_KEY,
+    );
     return isAppFontId(stored) ? stored : DEFAULT_APP_FONT;
   } catch {
     return DEFAULT_APP_FONT;

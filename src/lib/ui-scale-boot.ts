@@ -5,7 +5,8 @@
  * inlined. See ui-scale.ts for the model.
  */
 
-export const UI_SCALE_STORAGE_KEY = "gtnh-factory-flow.ui-scale.v1";
+export const UI_SCALE_STORAGE_KEY = "susy-factory-flow.ui-scale.v1";
+const LEGACY_UI_SCALE_STORAGE_KEY = "gtnh-factory-flow.ui-scale.v1";
 
 /** What the setting's 100% renders at, on a desktop-sized window. */
 export const UI_SCALE_BASE = 1.17;
@@ -40,9 +41,9 @@ export function uiScaleBootScript(viewport: {
 }): string {
   const { compactMaxWidth, compactMaxHeight, snugMaxWidth } = viewport;
   return (
-    `try{var d=document.documentElement,m=window.matchMedia,p=+localStorage.getItem(${JSON.stringify(
+    `try{var d=document.documentElement,m=window.matchMedia,p=+(localStorage.getItem(${JSON.stringify(
       UI_SCALE_STORAGE_KEY,
-    )});` +
+    )})??localStorage.getItem(${JSON.stringify(LEGACY_UI_SCALE_STORAGE_KEY)}));` +
     `if(!(p>=${UI_SCALE_MIN_PERCENT}&&p<=${UI_SCALE_MAX_PERCENT}))p=${DEFAULT_UI_SCALE_PERCENT};` +
     `var b=m(${JSON.stringify(PHONE_MEDIA_QUERY)}).matches?${UI_SCALE_PHONE_BASE}:${UI_SCALE_BASE};` +
     `var s=Math.round(p/100*b*1000)/1000;` +

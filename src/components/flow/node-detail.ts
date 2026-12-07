@@ -77,7 +77,7 @@ const detailListeners = new Set<() => void>();
  * The controller keeps publishing the honest level underneath, so switching
  * it off lands straight back on what the current zoom deserves.
  */
-const FORCE_GLANCE_KEY = "gtnh-factory-flow.dev.force-glance";
+const FORCE_GLANCE_KEY = "susy-factory-flow.dev.force-glance";
 
 let forceGlance = readStoredForceGlance();
 

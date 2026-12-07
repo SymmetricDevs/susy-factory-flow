@@ -7,7 +7,10 @@ import { useSyncExternalStore } from "react";
  * browser. The Saved shelf under Public setups lists them, and every
  * public tile wears a ribbon you can click to add or take one away.
  */
-const SAVED_KEY = "gtnh-factory-flow.saved-setups.v1";
+import { readMigratedStorageItem } from "@/lib/storage-migration";
+
+const SAVED_KEY = "susy-factory-flow.saved-setups.v1";
+const LEGACY_SAVED_KEY = "gtnh-factory-flow.saved-setups.v1";
 
 let saved: Set<string> | undefined;
 let snapshot: string[] = [];
@@ -18,7 +21,7 @@ function load(): Set<string> {
     return saved;
   }
   try {
-    const raw = window.localStorage.getItem(SAVED_KEY);
+    const raw = readMigratedStorageItem(window.localStorage, SAVED_KEY, LEGACY_SAVED_KEY);
     const ids = raw ? (JSON.parse(raw) as unknown) : [];
     saved = new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
   } catch {

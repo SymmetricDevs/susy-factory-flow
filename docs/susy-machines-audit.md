@@ -104,13 +104,11 @@ All `GCYMRecipeMapMultiblockController` machines support a `Parallel Control Hat
 
 Applicable non-colliding GCYM machines: `Large Maceration Tower`, `Large Arc Smelter`, `Large Assembling Factory`, `Large Autoclave Chamber`, `Large Material Press`, `Large Brewing Vat`, `Large Centrifuge Unit`, `Large Chemical Bath`, `Large Extracting Machine`, `Large Cutting Machine`, `Large Fractionating Distillery`, `Large Electrolysis Plant`, `Large Electromagnet`, `Large Extrusion Machine`, `Large Solidification Array`, `Large Mixing Vessel`, `Large Packaging Machine`, `Large Engraving Machine`, `Large Sifting Funnel`, `Large Wire Factory`, `Large Circuit Assembler`, `Bulk Blast Chiller`, `Rotary Hearth Furnace` (`Mega Blast Furnace`, with coil heat OC).
 
-## GTCEu vs GT5u (GTNH) Differences Preserved for Compatibility
+## Canonical GTCEu / SuSy Rules
 
-Existing GTNH entries in `src/lib/machines/machine-table.ts` are pinned against `__fixtures__/reference-coefficients.json` by `machine-table.test.ts`:
+All entries in `src/lib/machines/machine-table.ts` now implement GTCEu, GCYM, and SuSy rules directly:
 
-- `Pyrolyse Oven`: GT5u uses `50%` speed on Cupronickel (`0.5 * (tier + 1)`); GTCEu uses `75%` (`duration * 4/3`) on Cupronickel.
-- `Oil Cracker`: GT5u discounts `10%` starting at Cupronickel (`1 - min(0.5, (tier+1)*0.1)`); GTCEu gives `0%` on Cupronickel and `10% * tier` above.
-- `Multi Smelter`: GT5u uses `8 * 2^coilTier` parallels; GTCEu uses `32 * heatingCoilLevel`.
-- `Steam Grinder`: GT5u models bronze/steel pressure multipliers (`0.625x` / `1.25x` speed); GTCEu `SteamMultiWorkable` uses `1.5x` duration & `min(32, ceil(EUt * 1.33))` EU/t.
-
-Non-colliding SuSy and GCYM machines are added directly to `MACHINES` in `src/lib/machines/machine-table.ts` without breaking any GTNH compatibility fixtures.
+- `Pyrolyse Oven`: `0.75x` speed on Cupronickel, `(tier + 1) * 0.5` on higher coils.
+- `Oil Cracker`: `max(0.5, 1 - tier * 0.1)` EU multiplier (`0%` discount on Cupronickel, `-10%` per tier above, capped at `50%`).
+- `Multi Smelter`: `32 * 2^coilTier` parallels.
+- `Steam Grinder`, `Steam Oven`, `Large Steam Hammer`, `Log Washer`: GTCEu/SuSy `SteamMultiWorkable` (`8` parallels, no OC, `1.5x` base duration).

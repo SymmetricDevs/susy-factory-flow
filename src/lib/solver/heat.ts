@@ -22,24 +22,16 @@ export interface HeatOverclockStats {
 /**
  * The machines that overclock on heat, straight from their Java.
  *
- * Each one hands `OverclockCalculator` a machine heat and gets a perfect
- * overclock per 1800 K of excess over the recipe's requirement, and - if it
- * asks for the discount - 5% off EU/t per 900 K. What differs per machine is
- * how the machine heat is computed, and the table's `heat` config records it:
+ * Each one computes a machine heat and earns a perfect overclock per 1800 K
+ * of excess over the recipe's requirement, plus a 5% EU/t discount per 900 K.
  *
- *   - The Electric Blast Furnace, Mega Blast Furnace and Exothermic Hearth add
- *     100 K per voltage tier above MV on top of the coils (`voltageBonus`).
- *   - Volcanus and the Utupu-Tanuri use the raw coil heat, nothing added.
- *   - Zyngen counts its coils double (`coilHeatMultiplier: 2`), because its
- *     bonus is one perfect overclock per 900 K rather than 1800, and takes no
- *     EU discount at all (`discount: false`).
+ *   - Electric Blast Furnace and Rotary Hearth Furnace add 100 K per voltage
+ *     tier above MV on top of the coil heat (`voltageBonus`).
  *
- * Every other coil in GTNH buys something else - speed on the chem plant and
- * pyrolyse oven, an EU discount on the oil cracker and coke oven - or nothing,
- * as on the large chemical reactor, whose lone cupronickel block is pure
- * structure. The list has to be explicit because every coil block carries a
- * heat capacity whether or not the machine reads it, and every recipe carries
- * a "Special value" line whose meaning depends on the recipe map.
+ * Other coil-bearing multiblocks use coils for speed (Pyrolyse Oven), EU
+ * discounts (Oil Cracker), or parallels (Multi Smelter), while Large Chemical
+ * Reactor ignores coil heat completely. The list is explicit because every
+ * coil block carries a heat rating even when a machine does not read it.
  */
 export function isHeatOverclockMachine(machineType: string | undefined): boolean {
   // Match the machine, never the recipe map: an Industrial Arc Furnace running

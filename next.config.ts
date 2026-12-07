@@ -30,26 +30,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  async rewrites() {
-    const appRewrites = [
-      {
-        source: "/umami",
-        destination: "http://127.0.0.1:8582/umami",
-      },
-      {
-        source: "/umami/:path*",
-        destination: "http://127.0.0.1:8582/umami/:path*",
-      },
-      {
-        source: "/_umami/:path*",
-        destination: "http://127.0.0.1:8582/umami/:path*",
-      },
-    ];
-
-    return {
-      afterFiles: appRewrites,
-    };
-  },
 };
 
 export default nextConfig;

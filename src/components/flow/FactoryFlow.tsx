@@ -691,7 +691,7 @@ const EDGE_ROUTE_SNAP_GRID = 4;
 const EXPORT_IMAGE_PADDING = 80;
 const EXPORT_PNG_PIXEL_RATIO = 2;
 const EXPORT_PNG_MAX_PIXEL_SIDE = 8192;
-const FLOW_EDGE_LABEL_SELECT_EVENT = "gtnh-flow.edge-label-select";
+const FLOW_EDGE_LABEL_SELECT_EVENT = "susy-flow.edge-label-select";
 type ResourceEdgeData = {
   ratio?: { input?: number; output?: number };
   resource: Pick<
@@ -1357,7 +1357,7 @@ function ensureGridSolve() {
   // The solve's exact inputs, for probes and router benches
   // (`router-replay.local.test.ts` replays a dumped capture).
   if (typeof window !== "undefined") {
-    (window as unknown as { __gtnhRouteSolve?: unknown }).__gtnhRouteSolve = {
+    (window as unknown as { __susyRouteSolve?: unknown }).__susyRouteSolve = {
       signature,
       obstacles,
       requests,
@@ -1425,7 +1425,7 @@ function ensureGridSolve() {
         }));
       return { cards, wires };
     });
-    (window as unknown as { __gtnhReadDisplayedRoutes?: unknown }).__gtnhReadDisplayedRoutes = () => ({
+    (window as unknown as { __susyReadDisplayedRoutes?: unknown }).__susyReadDisplayedRoutes = () => ({
       signature: gridSolveSignature,
       wantedSignature: gridSolveWantedSignature,
       project: useFactoryStore.getState().project,
@@ -1565,7 +1565,7 @@ function buildArrangeJudgeInput(cardIds: readonly string[]): ArrangeJudgeInput |
   // tool (tools/audit-board.mjs) to save beside the result.
   const input: ArrangeJudgeInput = { obstacles, requests, tuning: getRouterTuning() };
   if (typeof window !== "undefined") {
-    (window as unknown as { __gtnhArrangeJudgeInput?: unknown }).__gtnhArrangeJudgeInput = {
+    (window as unknown as { __susyArrangeJudgeInput?: unknown }).__susyArrangeJudgeInput = {
       ...input,
       cardIds: [...cardIds],
     };
@@ -4514,7 +4514,7 @@ export function FactoryFlow() {
       // Dev builds only: the performance probes (*.local.mjs) put the camera
       // on an exact spot through this instead of faking wheel and drag input.
       if (process.env.NODE_ENV !== "production") {
-        (window as unknown as { __gtnhFlow?: unknown }).__gtnhFlow = instance;
+        (window as unknown as { __susyFlow?: unknown }).__susyFlow = instance;
       }
       // A remembered camera that arrived before the board existed (the usual
       // order on page load; see restoreBoardCamera).
@@ -7179,7 +7179,7 @@ const SolveModeNotice = memo(function SolveModeNotice({
           anywhere. The button still points at the products missing theirs. */}
       <span className="whitespace-nowrap compact:whitespace-normal">
         {batchMode
-          ? "Set a batch target on a drawer."
+          ? "Set an amount to produce in Resources or on a product drawer."
           : "Set an input/output rate or pin a machine count."}
       </span>
       {missingCount > 0 ? (
@@ -7253,8 +7253,9 @@ const MODE_KEYS: Array<{
   {
     mode: "batch",
     label: "Batch mode",
-    setup: "Connect machines, set machine counts, and type target totals.",
-    result: "Total crafts, batch time, and total EU.",
+    setup: "Connect recipes and set an amount to produce.",
+    result: "Raw materials needed, total crafts, batch time, and total EU.",
+    details: ["Unwired inputs are calculated as raw materials.", "Unwired outputs are drained as byproducts."],
     note: "Switching modes keeps your setup and existing wires. Changing machine counts changes batch time.",
     Icon: Layers,
     ink: "text-[#4ee0a0]",
@@ -7530,7 +7531,9 @@ const SourceToolbar = memo(function SourceToolbar({
   useFoldoutDismiss(isPowerUnitMenuOpen, powerUnitRef, closePowerUnitMenu);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("gtnh-factory-flow.power-display-unit.v1");
+      const saved =
+        localStorage.getItem("susy-factory-flow.power-display-unit.v1") ??
+        localStorage.getItem("gtnh-factory-flow.power-display-unit.v1");
       if (isPowerDisplayUnit(saved)) setPowerDisplayUnit(saved);
     } catch { /* Use EU/t when storage is unavailable. */ }
   }, [setPowerDisplayUnit]);
@@ -8663,7 +8666,8 @@ function ArrangeLoader({
 
 // A browser preference, not part of the plan: two people sharing a setup
 // each keep their own habit.
-const ARRANGE_KEEP_BOARDS_KEY = "gtnh-factory-flow.arrange-keep-boards.v1";
+const ARRANGE_KEEP_BOARDS_KEY = "susy-factory-flow.arrange-keep-boards.v1";
+const LEGACY_ARRANGE_KEEP_BOARDS_KEY = "gtnh-factory-flow.arrange-keep-boards.v1";
 
 const PaintToolbar = memo(function PaintToolbar({
   paintMode,
@@ -8727,7 +8731,10 @@ const PaintToolbar = memo(function PaintToolbar({
   // board.
   const [keepBoards, setKeepBoards] = useState(() => {
     try {
-      return localStorage.getItem(ARRANGE_KEEP_BOARDS_KEY) === "1";
+      return (
+        (localStorage.getItem(ARRANGE_KEEP_BOARDS_KEY) ??
+          localStorage.getItem(LEGACY_ARRANGE_KEEP_BOARDS_KEY)) === "1"
+      );
     } catch {
       return false;
     }
@@ -11705,7 +11712,7 @@ async function computeAutoArrangement(
     ? buildArrangeJudgeInput(root.cards.map((card) => card.id))
     : undefined;
   if (typeof window !== "undefined") {
-    (window as unknown as { __gtnhArrangeInput?: unknown }).__gtnhArrangeInput = {
+    (window as unknown as { __susyArrangeInput?: unknown }).__susyArrangeInput = {
       cards: root.cards,
       wires: root.wires,
       taste,

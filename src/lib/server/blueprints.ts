@@ -80,12 +80,11 @@ export interface BlueprintRow {
 /** GT tier labels a blueprint may report; anything else stores as none. */
 const KNOWN_TIERS = new Set([
   "ULV", "LV", "MV", "HV", "EV", "IV", "LuV", "ZPM", "UV",
-  "UHV", "UEV", "UIV", "UMV", "UXV", "MAX",
+  "UHV", "UEV", "UIV", "UMV", "OpV", "MAX",
 ]);
 
 export function parseHighestTier(value: unknown): string | null {
-  // "OpV" is a legacy spelling of the 536M EU/t tier, stored as UXV.
-  const tier = value === "OpV" ? "UXV" : value;
+  const tier = value === "UXV" ? "OpV" : value;
   return typeof tier === "string" && KNOWN_TIERS.has(tier) ? tier : null;
 }
 

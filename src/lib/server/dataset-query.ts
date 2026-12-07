@@ -34,7 +34,6 @@ import {
   resourceMatchesInput,
 } from "@/lib/model";
 import { machineTableControlResourceIds } from "@/lib/machines/machine-table";
-import { EEC_MACHINE_TYPE } from "@/lib/machines/extreme-entity-crusher";
 import { pickRecipeRefMatch, type RecipeContentRef } from "@/lib/import-export/recipe-ref-match";
 import {
   MAX_RECIPE_QUERY_CLAUSES,
@@ -218,7 +217,7 @@ export async function getDatasetCatalog(versionId: string) {
   return {
     schemaVersion: 1 as const,
     datasetVersionId: catalog.version.id,
-    gtnhVersion: catalog.version.gtnhVersion,
+    packVersion: catalog.version.packVersion,
     sourceInfo: catalog.version.sourceInfo,
     resources: [],
     resourceIndex: getMachineConfigResources(catalog),
@@ -1163,11 +1162,6 @@ async function listDatasetMapRecipes(versionId: string, recipeMap: string) {
 /** All crop source "recipes", for the crop picker on a crop farm card. */
 export async function listDatasetCropFarmRecipes(versionId: string) {
   return { crops: await listDatasetMapRecipes(versionId, CROP_FARM_RECIPE_MAP) };
-}
-
-/** The Extreme Entity Crusher's mobs, one recipe each, for its spawner picker. */
-export async function listDatasetEecMobs(versionId: string) {
-  return { mobs: await listDatasetMapRecipes(versionId, EEC_MACHINE_TYPE) };
 }
 
 async function queryDatasetRecipesFromLookup(
@@ -2345,7 +2339,7 @@ function getCatalogResourcesByKey(
 /**
  * What each "any of these" placeholder actually stands for.
  *
- * GTNH ships placeholder items whose job is to mean a set ("Any LV Circuit").
+ * Recipe exports can include placeholder items whose job is to mean a set ("Any LV Circuit").
  * Their exported resource carries no member list, but each `oredict:` group
  * lists its members and the placeholder is one of them; this inverts that once
  * per catalog so a placeholder can be expanded back into its group.
@@ -2938,37 +2932,6 @@ const KNOWN_RECIPE_MAP_ICONS: KnownRecipeMapIcon[] = [
       kind: "item",
       id: "cropsnh:cropsticks",
       displayName: "Crop Sticks",
-    },
-  },
-  {
-    recipeMap: "Thaumcraft Infusion",
-    recipeMaps: ["Thaumcraft Infusion", "Arcane Infusion"],
-    resource: {
-      kind: "item",
-      id: "Thaumcraft:blockStoneDevice@2",
-      displayName: "Infusion Matrix",
-    },
-  },
-  {
-    recipeMap: "Thaumcraft Crucible",
-    recipeMaps: ["Thaumcraft Crucible", "Crucible"],
-    resource: {
-      kind: "item",
-      id: "Thaumcraft:blockMetalDevice@0",
-      displayName: "Crucible",
-    },
-  },
-  {
-    recipeMap: "Thaumcraft Arcane Crafting",
-    recipeMaps: [
-      "Thaumcraft Arcane Crafting",
-      "Shaped Arcane Crafting",
-      "Shapeless Arcane Crafting",
-    ],
-    resource: {
-      kind: "item",
-      id: "Thaumcraft:blockTable@0",
-      displayName: "Arcane Worktable",
     },
   },
 ];

@@ -122,7 +122,7 @@ export function runtimeCalculationWarning(
   if (selectRuntimeCalculationVariant(recipe, node)) {
     return undefined;
   }
-  return `${recipe.name} has no matching GTNH runtime calculation for this machine configuration.`;
+  return `${recipe.name} has no matching runtime calculation for this machine configuration.`;
 }
 
 export function resolveRuntimeTier(

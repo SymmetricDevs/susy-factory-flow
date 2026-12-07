@@ -14,7 +14,7 @@ const TURBINE_SETTINGS = {
   size: "Normal",
   fitting: "tight",
   flowMode: "optimal",
-  fuel: "Benzene",
+  fuel: "gasoline",
 };
 
 function turbineProject(extra: Partial<FactoryProject>): FactoryProject {
@@ -37,7 +37,7 @@ function turbineProject(extra: Partial<FactoryProject>): FactoryProject {
       },
     ],
     storages: [
-      { id: "s", kind: "fluid", resourceId: "benzene", displayName: "Benzene", position: { x: 0, y: 0 } },
+      { id: "s", kind: "fluid", resourceId: "gasoline", displayName: "Gasoline", position: { x: 0, y: 0 } },
     ],
     edges: [
       {
@@ -47,7 +47,7 @@ function turbineProject(extra: Partial<FactoryProject>): FactoryProject {
         sourceHandle: "output:fluid:benzene",
         targetHandle: "input:fluid:benzene",
         resourceKind: "fluid",
-        resourceId: "benzene",
+        resourceId: "gasoline",
       },
     ],
     fuelProfiles: [],
@@ -59,13 +59,13 @@ function turbineProject(extra: Partial<FactoryProject>): FactoryProject {
 describe("fuel switches with wires attached", () => {
   it("retargets a lone source drawer to the new fuel, wire intact", () => {
     useFactoryStore.getState().setProject(turbineProject({}));
-    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
-    expect(after.storages?.[0]).toMatchObject({ resourceId: "nitrobenzene", kind: "fluid" });
+    expect(after.storages?.[0]).toMatchObject({ resourceId: "diesel", kind: "fluid" });
     expect(after.edges[0]).toMatchObject({
-      resourceId: "nitrobenzene",
-      sourceHandle: "output:fluid:nitrobenzene",
-      targetHandle: "input:fluid:nitrobenzene",
+      resourceId: "diesel",
+      sourceHandle: "output:fluid:diesel",
+      targetHandle: "input:fluid:diesel",
     });
   });
 
@@ -95,15 +95,15 @@ describe("fuel switches with wires attached", () => {
           source: "s",
           target: "n-other",
           resourceKind: "fluid",
-          resourceId: "benzene",
+          resourceId: "gasoline",
         },
       ],
     } as FactoryProject);
-    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
     // The drawer still owes benzene to the other card, so it stays benzene;
     // the switched card's wire is gone, the other card's survives.
-    expect(after.storages?.[0]?.resourceId).toBe("benzene");
+    expect(after.storages?.[0]?.resourceId).toBe("gasoline");
     expect(after.edges.map((edge) => edge.id).sort()).toEqual(["e2"]);
   });
 
@@ -117,7 +117,7 @@ describe("fuel switches with wires attached", () => {
     useFactoryStore
       .getState()
       .addStorageForConnection(
-        { kind: "fluid", id: "benzene", displayName: "Benzene" },
+        { kind: "fluid", id: "gasoline", displayName: "gasoline" },
         "n-gt",
         "input",
         { x: 0, y: 200 },
@@ -128,9 +128,9 @@ describe("fuel switches with wires attached", () => {
     expect(wired.nodes[0].recipeInputOverrides).toBeUndefined();
 
     useFactoryStore.getState().deleteEdge(wired.edges[0].id);
-    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
-    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("nitrobenzene");
+    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("diesel");
   });
 
   it("heals a node already stuck with a stamped override", () => {
@@ -141,15 +141,15 @@ describe("fuel switches with wires attached", () => {
         {
           ...base.nodes[0],
           recipeInputOverrides: {
-            "0": { kind: "fluid", id: "benzene", amount: 1, displayName: "Benzene" },
+            "0": { kind: "fluid", id: "gasoline", amount: 1, displayName: "gasoline" },
           },
         },
       ],
     } as FactoryProject);
-    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
     expect(after.nodes[0].recipeInputOverrides).toBeUndefined();
-    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("nitrobenzene");
+    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("diesel");
   });
 
   it("refactors a power card onto another generator in place, wire intact", () => {
@@ -164,7 +164,7 @@ describe("fuel switches with wires attached", () => {
     expect(after.nodes).toHaveLength(1);
     expect(after.edges).toHaveLength(1);
     expect(after.edges[0].target).toBe("n-gt");
-    expect(after.edges[0].resourceId).toBe("benzene");
+    expect(after.edges[0].resourceId).toBe("gasoline");
     expect(after.recipes.some((entry) => entry.id === "r-gt")).toBe(false);
   });
 
@@ -176,14 +176,14 @@ describe("fuel switches with wires attached", () => {
     const [original, clone] = cloned.nodes;
     expect(clone.recipeId).not.toBe(original.recipeId);
     // Turning the clone's fuel knob leaves the original's recipe alone.
-    useFactoryStore.getState().setPowerSetting(clone.id, "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting(clone.id, "fuel", "diesel");
     const after = useFactoryStore.getState().project;
     const originalRecipe = after.recipes.find(
       (entry) => entry.id === after.nodes[0].recipeId,
     )!;
     const cloneRecipe = after.recipes.find((entry) => entry.id === after.nodes[1].recipeId)!;
-    expect(originalRecipe.inputs[0]?.id).toBe("benzene");
-    expect(cloneRecipe.inputs[0]?.id).toBe("nitrobenzene");
+    expect(originalRecipe.inputs[0]?.id).toBe("gasoline");
+    expect(cloneRecipe.inputs[0]?.id).toBe("diesel");
   });
 
   it("heals two nodes sharing one power recipe: on write and on load", () => {
@@ -199,16 +199,16 @@ describe("fuel switches with wires attached", () => {
 
     // On write: the edited node takes its own copy; the other keeps its recipe.
     useFactoryStore.getState().setProject(conjoined);
-    useFactoryStore.getState().setPowerSetting("n-gt2", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt2", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
     const first = after.nodes.find((entry) => entry.id === "n-gt")!;
     const second = after.nodes.find((entry) => entry.id === "n-gt2")!;
     expect(second.recipeId).not.toBe(first.recipeId);
     expect(after.recipes.find((entry) => entry.id === first.recipeId)?.inputs[0]?.id).toBe(
-      "benzene",
+      "gasoline",
     );
     expect(after.recipes.find((entry) => entry.id === second.recipeId)?.inputs[0]?.id).toBe(
-      "nitrobenzene",
+      "diesel",
     );
 
     // On load: the funnel splits them and rebuilds each from its own settings.
@@ -216,7 +216,7 @@ describe("fuel switches with wires attached", () => {
       ...conjoined,
       nodes: conjoined.nodes.map((node) =>
         node.id === "n-gt2"
-          ? { ...node, machineConfigTiers: { ...TURBINE_SETTINGS, fuel: "Nitrobenzene" } }
+          ? { ...node, machineConfigTiers: { ...TURBINE_SETTINGS, fuel: "diesel" } }
           : node,
       ),
     });
@@ -225,10 +225,10 @@ describe("fuel switches with wires attached", () => {
     expect(healedSecond.recipeId).not.toBe(healedFirst.recipeId);
     expect(
       healed.recipes.find((entry) => entry.id === healedSecond.recipeId)?.inputs[0]?.id,
-    ).toBe("nitrobenzene");
+    ).toBe("diesel");
     expect(
       healed.recipes.find((entry) => entry.id === healedFirst.recipeId)?.inputs[0]?.id,
-    ).toBe("benzene");
+    ).toBe("gasoline");
   });
 
   it("drops the wire when the far end is a machine", () => {
@@ -241,7 +241,7 @@ describe("fuel switches with wires attached", () => {
       durationTicks: 20,
       eut: 24,
       inputs: [],
-      outputs: [{ kind: "fluid" as const, id: "benzene", amount: 40 }],
+      outputs: [{ kind: "fluid" as const, id: "gasoline", amount: 40 }],
     };
     useFactoryStore.getState().setProject({
       ...base,
@@ -265,13 +265,13 @@ describe("fuel switches with wires attached", () => {
           source: "n-maker",
           target: "n-gt",
           resourceKind: "fluid",
-          resourceId: "benzene",
+          resourceId: "gasoline",
         },
       ],
     } as FactoryProject);
-    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "Nitrobenzene");
+    useFactoryStore.getState().setPowerSetting("n-gt", "fuel", "diesel");
     const after = useFactoryStore.getState().project;
     expect(after.edges).toHaveLength(0);
-    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("nitrobenzene");
+    expect(after.recipes.find((entry) => entry.id === "r-gt")?.inputs[0]?.id).toBe("diesel");
   });
 });

@@ -471,22 +471,14 @@ function IconImage({
     return <PowerIconGlyph iconPixelSize={iconPixelSize} />;
   }
 
-  const iconPath = resource.iconPath ?? getFallbackIconPath(resource);
+  const iconPath = resource.iconPath;
   if (!iconPath) {
-    // The dataset ships no art for fluids at all — not one of the thousands of
-    // fluid references carries an iconPath or an atlas entry — so without this
-    // every fluid rendered as an empty slot.
+    // Fluids without rendered art draw as tinted fluid cells.
     if (resource.kind === "fluid") {
       return <FluidIconImage resource={resource} iconPixelSize={iconPixelSize} />;
     }
 
     return null;
-  }
-
-  if (resource.kind === "aspect") {
-    return (
-      <AspectIconImage resource={resource} iconPath={iconPath} iconPixelSize={iconPixelSize} />
-    );
   }
 
   return <SpriteImage resource={resource} iconPath={iconPath} iconPixelSize={iconPixelSize} onReady={onReady} />;
@@ -615,53 +607,6 @@ function SpritePlaceholder({ settled }: { settled: boolean }) {
   );
 }
 
-function AspectIconImage({
-  resource,
-  iconPath,
-  iconPixelSize,
-}: {
-  resource: Pick<ResourceAmount, "id" | "displayName" | "dominantColor">;
-  iconPath: string;
-  iconPixelSize?: number;
-}) {
-  const color = resource.dominantColor ?? getFallbackAspectColor(resource.id);
-  const sizeStyle = iconPixelSize ? { width: iconPixelSize, height: iconPixelSize } : undefined;
-
-  return (
-    <span
-      role="img"
-      aria-label={resourceLabel(resource)}
-      className={
-        iconPixelSize
-          ? "minecraft-pixel-art relative block shrink-0 max-w-none"
-          : "minecraft-pixel-art relative block h-[72%] w-[72%] shrink-0 max-w-none"
-      }
-      style={sizeStyle}
-    >
-      <span
-        className="absolute inset-0 bg-black opacity-45"
-        style={{
-          WebkitMaskImage: `url('${iconPath}')`,
-          maskImage: `url('${iconPath}')`,
-          WebkitMaskSize: "100% 100%",
-          maskSize: "100% 100%",
-          transform: "translate(1px, 1px)",
-        }}
-      />
-      <span
-        className="absolute inset-0"
-        style={{
-          backgroundColor: color,
-          WebkitMaskImage: `url('${iconPath}')`,
-          maskImage: `url('${iconPath}')`,
-          WebkitMaskSize: "100% 100%",
-          maskSize: "100% 100%",
-        }}
-      />
-    </span>
-  );
-}
-
 /**
  * Fraction of the cell the fluid swatch occupies. Item sprites carry a
  * transparent margin, so a full-bleed swatch would read much heavier.
@@ -749,64 +694,6 @@ const FLUID_COLOR_HINTS: Array<[string, string]> = [
   ["concrete", "#8c8c8c"],
 ];
 
-function getFallbackAspectColor(id: string): string {
-  const tag = id.startsWith("thaumcraft:aspect:")
-    ? id.slice("thaumcraft:aspect:".length).toLowerCase()
-    : id.toLowerCase();
-  return ASPECT_COLORS[tag] ?? "#ffffff";
-}
-
-const ASPECT_COLORS: Record<string, string> = {
-  aer: "#ffff7e",
-  alienis: "#805080",
-  aqua: "#3cd4fc",
-  arbor: "#00c800",
-  auram: "#ffc0ff",
-  bestia: "#9f6409",
-  cognitio: "#f9967f",
-  corpus: "#ffcc7f",
-  exanimis: "#3a4000",
-  fabrico: "#809d80",
-  fames: "#9f0000",
-  gelum: "#e1ffff",
-  herba: "#01ac00",
-  humanus: "#ffd7c0",
-  ignis: "#ff5a01",
-  instrumentum: "#4040ee",
-  iter: "#e0585b",
-  limus: "#01ac75",
-  lucrum: "#e5dd5a",
-  lux: "#fff981",
-  machina: "#8080a0",
-  messis: "#e1c16e",
-  metallum: "#b5b5cd",
-  meto: "#eead82",
-  mortuus: "#6a0005",
-  motus: "#cdccf4",
-  ordo: "#d5d4ec",
-  pannus: "#eaeac0",
-  perditio: "#404040",
-  perfodio: "#dcd2d2",
-  permutatio: "#578357",
-  potentia: "#c0ffff",
-  praecantatio: "#cf00ff",
-  sano: "#ff8080",
-  sensus: "#c0ffc0",
-  spiritus: "#ebebfb",
-  telum: "#c05050",
-  tempestas: "#ffffff",
-  tenebrae: "#222222",
-  terra: "#56c000",
-  tutamen: "#00c0c0",
-  vacuos: "#888888",
-  venenum: "#88c800",
-  victus: "#de0005",
-  vinculum: "#9a8080",
-  vitium: "#800080",
-  vitreus: "#80ffff",
-  volatus: "#e7e7d7",
-};
-
 /**
  * True when this fluid has no sprite and draws the flat colour swatch. A
  * fluid WITH rendered art has a baked-in transparent margin like any sprite,
@@ -836,14 +723,6 @@ export function spriteArtPixels(box: number): number {
  */
 export function fluidArtPixels(box: number): number {
   return Math.round(box * 0.78 * 2);
-}
-
-function getFallbackIconPath(resource: Pick<ResourceAmount, "kind" | "id">): string | undefined {
-  if (resource.kind !== "aspect") {
-    return undefined;
-  }
-
-  return NEI_TEXTURES.resolveThaumcraftAspectIconPath(resource.id);
 }
 
 function AtlasIconImage({

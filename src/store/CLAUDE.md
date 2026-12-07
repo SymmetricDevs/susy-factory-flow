@@ -30,10 +30,9 @@ Every save goes through `persistCanvas` in design-store.ts:
 
 - Every arriving plan (import, paste, `#p=` link, a community copy) opens as a NEW design
   via `importProjectAsDesign`. Nothing calls `setProject` over the open design.
-- Copy plan puts a link on the clipboard: `<origin>/#p=gtnh1.<deflate-raw base64url
-  JSON>` (`plan-code.ts`). The arrival code is captured at module load
-  (`src/lib/open-plan-code.ts`) because the address is rewritten later. Players never see
-  the word "code".
+- Copy plan puts a link on the clipboard: `<origin>/#p=susy1.<deflate-raw base64url
+  JSON>` (`plan-code.ts`, still decoding legacy `gtnh1.` links on import). The arrival code
+  is captured at module load (`src/lib/open-plan-code.ts`). Players never see the word "code".
 - Plans are slimmed by dropping GregTech `runtimeCalculation` tables
   (`withoutRuntimeTables`), but only for recipes this page has seen the dataset carry
   (`isRestorableRecipe`); the landing refresh re-fetches bare recipes (`recipesToRefresh`).

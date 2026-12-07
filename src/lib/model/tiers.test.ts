@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getRecipeMaximumVoltageTier, getRecipeAvailableVoltageTiers, getRunVoltageTier, getVoltageTierForEuT } from "./tiers";
+import { getRecipeMaximumVoltageTier, getRecipeAvailableVoltageTiers, getRunVoltageTier, getVoltageTierForEuT, resolveVoltageTier } from "./tiers";
 
 describe("GT voltage tiers", () => {
   it("selects the first tier that can cover a recipe EU/t", () => {
@@ -11,6 +11,8 @@ describe("GT voltage tiers", () => {
     expect(getVoltageTierForEuT(512)).toBe("HV");
     expect(getVoltageTierForEuT(2048)).toBe("EV");
     expect(getVoltageTierForEuT(8192)).toBe("IV");
+    expect(getVoltageTierForEuT(536870912)).toBe("OpV");
+    expect(resolveVoltageTier("UXV", "LV")).toBe("OpV");
   });
 });
 

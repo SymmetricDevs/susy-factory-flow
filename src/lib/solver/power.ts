@@ -145,7 +145,7 @@ export function getHatchAmps(hatches: number): number {
  */
 export function getNodePowerAmps(recipe: PowerRecipeInput, node: PowerNodeInput): number {
   const fusion = getFusionMachine(recipe.machineType);
-  if (fusion) return fusion.compact ? 64 * fusion.mark : 1;
+  if (fusion) return 1;
   if (isMultiblockRecipe(recipe)) {
     if (node.powerInputMode === "eut")
       return (

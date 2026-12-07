@@ -23,8 +23,8 @@ describe("energy hatch families", () => {
     expect(energyHatchTypesForTier("IV").map((type) => type.id)).not.toContain("laser1k");
   });
 
-  it("offers every family at UXV", () => {
-    expect(energyHatchTypesForTier("UXV")).toHaveLength(ENERGY_HATCH_TYPES.length);
+  it("offers every family at OpV", () => {
+    expect(energyHatchTypesForTier("OpV")).toHaveLength(ENERGY_HATCH_TYPES.length);
   });
 
   it("says whether a stored family survives a tier change", () => {

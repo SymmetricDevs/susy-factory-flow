@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { gtnhFuelProfiles } from "@/lib/model/fuels";
+import { DEFAULT_FUEL_PROFILE_ID, susyFuelProfiles } from "@/lib/model/fuels";
 import {
   PROJECT_SCHEMA_VERSION,
   type FactoryProject,
@@ -355,8 +355,8 @@ describe("InspectorPanel", () => {
           { id: "ore-edge", source: "ore-in", target: "smelter", resourceKind: "item", resourceId: "ore" },
           ...productIds.map((id) => ({ id: `edge-${id}`, source: "smelter", target: id, resourceKind: "item" as const, resourceId: "ingot" })),
         ],
-        fuelProfiles: gtnhFuelProfiles,
-        selectedFuelProfileId: "biodiesel",
+        fuelProfiles: susyFuelProfiles,
+        selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
       };
       useFactoryStore.setState({
         project,
@@ -470,8 +470,8 @@ describe("InspectorPanel", () => {
             resourceId: "ingot",
           },
         ],
-        fuelProfiles: gtnhFuelProfiles,
-        selectedFuelProfileId: "biodiesel",
+        fuelProfiles: susyFuelProfiles,
+        selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
       };
 
       // Boundary closed: this is about how the panel GROUPS a plan's books,
@@ -491,7 +491,7 @@ describe("InspectorPanel", () => {
         schemaVersion: PROJECT_SCHEMA_VERSION,
         id: "selected-shortfall",
         name: "Selected shortfall",
-        fuelProfiles: gtnhFuelProfiles,
+        fuelProfiles: susyFuelProfiles,
         recipes: [{
           id: "sink",
           name: "Short machine",
@@ -563,6 +563,102 @@ describe("InspectorPanel", () => {
       // The mode has to be readable from anywhere in the list, so the ring
       // belongs to the panel that wraps every group.
       expect(container.querySelector("section.inspector-selection-scope")).not.toBeNull();
+    });
+  });
+
+  describe("batch mode", () => {
+    function batchChainProject(): FactoryProject {
+      return {
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        id: "batch-ui-chain",
+        name: "Batch UI chain",
+        solveMode: true,
+        batchMode: true,
+        recipes: [
+          {
+            id: "r:smelt",
+            name: "Smelt Ingot",
+            machineType: "Furnace",
+            minimumTier: "LV",
+            durationTicks: 20,
+            eut: 10,
+            inputs: [{ kind: "item", id: "ore", displayName: "Iron Ore", amount: 1 }],
+            outputs: [{ kind: "item", id: "ingot", displayName: "Iron Ingot", amount: 1 }],
+          },
+          {
+            id: "r:plate",
+            name: "Make Plate",
+            machineType: "Bender",
+            minimumTier: "LV",
+            durationTicks: 40,
+            eut: 24,
+            inputs: [{ kind: "item", id: "ingot", displayName: "Iron Ingot", amount: 2 }],
+            outputs: [{ kind: "item", id: "plate", displayName: "Iron Plate", amount: 1 }],
+          },
+        ],
+        nodes: [
+          {
+            id: "smelter",
+            recipeId: "r:smelt",
+            machineCount: 1,
+            parallel: 1,
+            overclockTier: "LV",
+            enabled: true,
+            position: { x: 0, y: 0 },
+          },
+          {
+            id: "bender",
+            recipeId: "r:plate",
+            machineCount: 1,
+            parallel: 1,
+            overclockTier: "LV",
+            enabled: true,
+            position: { x: 300, y: 0 },
+          },
+        ],
+        edges: [
+          {
+            id: "e-ip",
+            source: "smelter",
+            target: "bender",
+            resourceKind: "item",
+            resourceId: "ingot",
+          },
+        ],
+        storages: [],
+        fuelProfiles: susyFuelProfiles,
+        selectedFuelProfileId: DEFAULT_FUEL_PROFILE_ID,
+      };
+    }
+
+    it("labels raw materials and lets the user set a target amount without pre-wiring drawers", () => {
+      useFactoryStore.getState().setProject(batchChainProject());
+      render(<InspectorPanel />);
+
+      expect(screen.getByText("Raw materials")).toBeDefined();
+      expect(screen.getByText("Set an amount to produce.")).toBeDefined();
+
+      const amountInput = screen.getByRole("textbox", { name: "Amount to produce" }) as HTMLInputElement;
+      fireEvent.change(amountInput, { target: { value: "5" } });
+      fireEvent.keyDown(amountInput, { key: "Enter" });
+
+      // A product drawer is created & wired automatically, and raw Iron Ore
+      // appears under Raw materials as a finite quantity with no /s suffix.
+      const stateAfter = useFactoryStore.getState();
+      expect(stateAfter.project.storages).toHaveLength(1);
+      expect(stateAfter.project.storages?.[0]).toMatchObject({
+        resourceId: "plate",
+        targetPerSecond: 5,
+      });
+      expect(screen.getByText("Iron Ore")).toBeDefined();
+      const rawSection = screen.getByText("Iron Ore").closest("[data-resource-row]")!;
+      expect(rawSection.textContent).toContain("−10");
+      expect(rawSection.textContent).not.toContain("/s");
+
+      act(() => {
+        useFactoryStore.getState().undo();
+      });
+      expect(useFactoryStore.getState().project.storages ?? []).toHaveLength(0);
     });
   });
 });

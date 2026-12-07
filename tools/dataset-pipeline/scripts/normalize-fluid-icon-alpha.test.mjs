@@ -24,12 +24,12 @@ function fixture(alpha) {
   }
   const original = PNG.sync.write(png);
   const basename = "oxygen-111111111111.png";
-  const iconPath = `/datasets/gtnh/test/textures/rendered/${basename}`;
-  const itemPath = "/datasets/gtnh/test/textures/rendered/item-111111111111.png";
+  const iconPath = `/datasets/susy/test/textures/rendered/${basename}`;
+  const itemPath = "/datasets/susy/test/textures/rendered/item-111111111111.png";
   fs.writeFileSync(path.join(rendered, basename), original);
   fs.writeFileSync(path.join(rendered, "item-111111111111.png"), original);
   // A basename must match exactly, not the suffix of another fluid's name.
-  const otherPath = "/datasets/gtnh/test/textures/rendered/liquid_oxygen-111111111111.png";
+  const otherPath = "/datasets/susy/test/textures/rendered/liquid_oxygen-111111111111.png";
   const data = {
     resources: [
       { kind: "fluid", id: "oxygen", iconPath },

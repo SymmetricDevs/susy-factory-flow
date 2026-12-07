@@ -178,7 +178,12 @@ jobs:
           }
           const byId = new Map();
           for (const entry of remote.versions || []) {
-            if (entry?.id) byId.set(entry.id, entry);
+            if (!entry?.id) continue;
+            if (!entry.packVersion && entry.gtnhVersion) {
+              entry.packVersion = entry.gtnhVersion;
+              delete entry.gtnhVersion;
+            }
+            byId.set(entry.id, entry);
           }
           for (const entry of local.versions || []) {
             if (!entry?.id) continue;
@@ -189,7 +194,11 @@ jobs:
           }
           const versions = [...byId.values()].sort(
             (a, b) =>
-              String(b.gtnhVersion || b.id).localeCompare(String(a.gtnhVersion || a.id), undefined, { numeric: true }) ||
+              String(b.packVersion || b.gtnhVersion || b.id).localeCompare(
+                String(a.packVersion || a.gtnhVersion || a.id),
+                undefined,
+                { numeric: true },
+              ) ||
               String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")),
           );
           const latestStableVersion = versions.find((v) => v.channel === "stable")?.id;

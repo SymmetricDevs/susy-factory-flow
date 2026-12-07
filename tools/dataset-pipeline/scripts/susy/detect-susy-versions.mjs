@@ -1,6 +1,6 @@
 /**
- * Detects Supersymmetry releases worth exporting, writing the same
- * .pipeline/detected-versions.json contract the GTNH workflow consumes.
+ * Detects Supersymmetry releases worth exporting, writing the
+ * .pipeline/detected-versions.json contract the workflow consumes.
  *
  * Channels:
  *   stable — GitHub releases of SymmetricDevs/Supersymmetry (the pack repo

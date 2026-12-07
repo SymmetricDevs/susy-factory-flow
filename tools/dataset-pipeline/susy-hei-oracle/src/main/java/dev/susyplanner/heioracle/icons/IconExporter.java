@@ -25,7 +25,7 @@ import java.util.Set;
  * Drives the batch icon export. Items and fluids queued by the HEI plugin (and
  * lazily by the lookup path) are rendered on the client thread inside a GUI
  * draw loop, written as PNGs, and finally mapped to icon-map.json /
- * fluid-icon-map.json. Mirrors the GTNH oracle QueuedIconExportScreen flow.
+ * fluid-icon-map.json.
  */
 public final class IconExporter {
 

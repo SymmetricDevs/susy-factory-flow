@@ -23,7 +23,7 @@ function recipe(
     eut: 120,
     inputs,
     outputs,
-    source: { datasetVersionId: "old", recipeMap: "Blast Furnace", exporter: "gtnh-oracle" },
+    source: { datasetVersionId: "old", recipeMap: "Blast Furnace", exporter: "susy-oracle" },
     ...extras,
   } as Recipe;
 }
@@ -92,7 +92,7 @@ describe("finding a recipe again after its id changed", () => {
   it("refuses a candidate from another machine's map", () => {
     const elsewhere = recipe("new:arc", [IRON_DUST, COAL_DUST, CIRCUIT, OXYGEN], [STEEL, ASHES, CO2], {
       machineType: "Arc Furnace",
-      source: { datasetVersionId: "new", recipeMap: "Arc Furnace", exporter: "gtnh-oracle" },
+      source: { datasetVersionId: "new", recipeMap: "Arc Furnace", exporter: "susy-oracle" },
     });
     expect(scoreRecipeRefCandidate(recipeContentRef(exported), elsewhere)).toBe(0);
   });
